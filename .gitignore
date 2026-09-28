@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.env
+sentinel-data/
+
+.sentinel-install.json
+.sentinel-install.tmp
+
+# Per-device secrets/runtime (never distribute)
+*.token
+agent/config.json
+agent/config.ini
+agent/agent.log*

@@ -1,0 +1,1 @@
+PASS: iframe/cookies removed; login, periodic refresh, reload persistence, session inventory, revoke others, system logs, revoke current, logout and storage clearing; no JS exceptions

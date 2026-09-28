@@ -1,0 +1,15 @@
+{
+  "os": "Linux-6.1.158+-x86_64-with-glibc2.41",
+  "python": "3.13.14",
+  "packages": {
+    "fastapi": "0.141.1",
+    "starlette": "1.7.0",
+    "httpx": "0.28.1",
+    "opencv-python-headless": "4.14.0.94",
+    "numpy": "2.3.5",
+    "PyQt6": "6.11.0",
+    "cryptography": "50.0.1",
+    "argon2-cffi": "25.1.0",
+    "pytest": "9.0.3"
+  }
+}

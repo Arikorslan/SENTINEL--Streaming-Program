@@ -1,0 +1,1 @@
+PASS: actual native Qt app via authenticated noVNC; grid tile click -> full view -> Back button -> grid -> full view -> Escape -> same grid. Screenshots captured from the actual X display. Existing source is unavailable; no substitute video supplied.

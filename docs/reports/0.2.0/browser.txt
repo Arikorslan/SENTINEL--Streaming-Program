@@ -1,0 +1,1 @@
+Real Chromium + isolated running backend: login, Devices tab, enrollment, one-time token close/clear, actual authenticated no-camera heartbeat, status refresh, rotate rejects old credential, revoke, remove, logout clear. Zero page JavaScript exceptions. Screenshot contains no token. No physical webcam used.

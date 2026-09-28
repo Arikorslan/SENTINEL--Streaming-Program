@@ -1,0 +1,1 @@
+Settings browser QA passed: load, cancel, save unchanged, reload, host cancel, add-camera defaults; no JS errors.

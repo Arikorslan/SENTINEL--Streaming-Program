@@ -1,0 +1,12 @@
+Sentinel 0.1.2 installer verification — Linux x86-64 / Python 3.13
+PASS: bash syntax checks for setup and all shell launchers.
+PASS: PowerShell 7.5.4 parser accepts setup.ps1 (parser run on Linux).
+PASS: fresh full-profile shell installation into a folder containing spaces.
+PASS: private virtual environment and backend/PTZ/PyQt6 dependencies installed.
+PASS: dependency doctor, including argon2-cffi import and FFmpeg libx264 check.
+PASS: hidden-prompt admin creation via create-admin.sh from outside project root.
+PASS: installer rerun preserves password and custom port, creates DB/key snapshot.
+PASS: start-server.sh launches installed backend on configured loopback port.
+PASS: actual Qt modal destruction followed by successful asynchronous HTTP login.
+NOT EXECUTED: Windows PowerShell/CMD/winget end-to-end; ARM64/Raspberry Pi; apt system-package install branch.
+Existing OS libraries and a test FFmpeg binary were provisioned separately.

@@ -1,0 +1,1 @@
+PASS: login, camera enrollment/removal, four tabs, mobile overflow, logout; zero JS exceptions

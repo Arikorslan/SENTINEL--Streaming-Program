@@ -1,0 +1,1 @@
+Real PyQt6 offscreen Linux window + asynchronous request to running backend: admin Devices visibility and populated status table, screenshot, session-clear dismisses/clears credential dialog and hides/resets Devices. Existing grid present. Not a Windows playback/hardware test.

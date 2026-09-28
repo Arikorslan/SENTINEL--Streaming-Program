@@ -1,0 +1,14 @@
+# Backend installation. Run from the extracted sentinel project directory:
+#   python -m pip install -r requirements.txt
+#
+# The dependency definitions live in pyproject.toml (single source of truth).
+# This installs the project and its backend dependencies, including argon2-cffi.
+# Do NOT install the unrelated package named "argon2".
+#
+# Optional features, installed separately:
+#   python -m pip install -e ".[desktop,ptz]"
+#   python -m pip install -e ".[test]"
+#   python -m pip install -e ".[ai]"
+#
+# requirements.lock is a Linux/Python 3.13 reference lock, not a Windows/Pi lock.
+-e .

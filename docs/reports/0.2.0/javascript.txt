@@ -1,0 +1,2 @@
+Browser form: cancel, confirm, and already-allowed flows passed.
+Device dialog: immediate close clear, generation guard, and logged-out response rejection passed.

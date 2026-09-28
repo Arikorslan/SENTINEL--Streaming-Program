@@ -1,0 +1,145 @@
+"""Visible, owner-installed webcam agent. No audio, screen capture or remote commands."""
+
+import argparse
+import os
+import logging
+from logging.handlers import RotatingFileHandler
+import multiprocessing
+import signal
+import sys
+import threading
+import time
+from .config import load_config, read_token
+from .capture import CaptureSupervisor
+from .transport import Transport, AuthorizationLost, DeliveryError
+
+log = logging.getLogger("sentinel.agent")
+
+
+def configure_logging(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    log.setLevel(logging.INFO)
+    formatter = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    for handler in (
+        logging.StreamHandler(),
+        RotatingFileHandler(
+            path, maxBytes=1024 * 1024, backupCount=3, encoding="utf-8"
+        ),
+    ):
+        handler.setFormatter(formatter)
+        log.addHandler(handler)
+    path.chmod(0o600)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def run(
+    config,
+    token,
+    stop=None,
+    transport_factory=Transport,
+    capture_factory=CaptureSupervisor,
+):
+    stop = stop or threading.Event()
+    transport = transport_factory(config, token)
+    capture = None
+    heartbeat_due = 0
+    retry_due = 0
+    last_status = None
+    authenticated = False
+    log.warning(
+        "Webcam capture is %s. This process sends the first available configured webcam to the authorized Sentinel backend. Stop the process/task/service or set enabled=false to disable capture.",
+        "ENABLED" if config.enabled else "DISABLED",
+    )
+    try:
+        while not stop.is_set():
+            now = time.monotonic()
+            if now < retry_due:
+                stop.wait(min(0.2, retry_due - now))
+                continue
+            try:
+                # Do not open a webcam until the device credential is accepted.
+                if not authenticated:
+                    transport.heartbeat(
+                        "searching" if config.enabled else "disabled", None
+                    )
+                    authenticated = True
+                    capture = capture_factory(config)
+                    heartbeat_due = 0
+                data = capture.poll()
+                status = capture.status
+                if status != last_status:
+                    log.info(
+                        "Capture status: %s; selected index: %s", status, capture.index
+                    )
+                    last_status = status
+                    heartbeat_due = 0
+                if now >= heartbeat_due:
+                    transport.heartbeat(status, capture.index)
+                    heartbeat_due = now + config.heartbeat_seconds
+                if data is not None:
+                    transport.frame(data)
+            except DeliveryError as exc:
+                log.warning("%s", exc)
+                # Release local webcam during a network outage instead of capturing unseen data indefinitely.
+                if capture is not None:
+                    capture.close()
+                    capture = None
+                authenticated = False
+                last_status = None
+                retry_due = time.monotonic() + config.reconnect_seconds
+            stop.wait(0.02)
+    except AuthorizationLost as exc:
+        log.error("%s", exc)
+        return 2
+    finally:
+        if capture is not None:
+            capture.close()
+        try:
+            transport.heartbeat("stopping", None)
+        except (AuthorizationLost, DeliveryError):
+            pass
+        transport.close()
+        log.info("Agent stopped; webcam released")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config", required=True, help="JSON or INI configuration path"
+    )
+    parser.add_argument(
+        "--check-config",
+        action="store_true",
+        help="Validate configuration/token without network or webcam access",
+    )
+    args = parser.parse_args(argv)
+    try:
+        config = load_config(args.config)
+        token = read_token(config.token_file)
+        if args.check_config:
+            print(
+                "Configuration and token format valid. No webcam or network was opened."
+            )
+            return 0
+        if os.name != "nt":
+            os.umask(0o077)
+        configure_logging(config.log_file)
+        stop = threading.Event()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, lambda *args: stop.set())
+        return run(config, token, stop)
+    except (ValueError, OSError) as exc:
+        # Parsing errors are deliberately generic: never dump the configuration or token.
+        print(
+            "Agent configuration/startup error ("
+            + type(exc).__name__
+            + "). Check file paths, schema, token permissions and HTTPS settings.",
+            file=sys.stderr,
+        )
+        return 1
+
+
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
+    raise SystemExit(main())

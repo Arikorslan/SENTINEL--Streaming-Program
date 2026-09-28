@@ -1,0 +1,1 @@
+Real Linux agent process against isolated HTTP loopback backend: credential accepted before probing; absent /dev/video15 reached no_camera, no camera enrollment/video; SIGTERM exit 0; no token in stdout/stderr/agent log. Physical webcam capture was not tested.

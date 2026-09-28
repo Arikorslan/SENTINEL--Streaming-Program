@@ -1,0 +1,1 @@
+PASS: Chromium web RTSP URL form; masked/reveal input, actionable invalid-scheme validation, authenticated URL enrollment with custom port/query, credential/path redaction, removal; no JavaScript exceptions. Camera worker mocked: no real RTSP connection asserted.

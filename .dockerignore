@@ -1,0 +1,15 @@
+.venv
+.git
+__pycache__
+*.egg-info
+sentinel-data
+.env
+.pytest_cache
+
+.sentinel-install.json
+.sentinel-install.tmp
+
+*.token
+agent/config.json
+agent/config.ini
+agent/agent.log*

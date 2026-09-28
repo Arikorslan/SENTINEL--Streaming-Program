@@ -1,0 +1,3 @@
+# Independent client dependencies. No backend, Qt, ONVIF or AI packages required.
+httpx>=0.28,<1
+opencv-python-headless>=4.10,<5

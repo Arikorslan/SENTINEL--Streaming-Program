@@ -1,0 +1,22 @@
+# Use private DNS/VPN and install this Caddy instance's PUBLIC root CA on clients.
+# Never distribute its CA private key. Match SENTINEL_ORIGINS to the browser URL.
+sentinel.example.internal {
+    tls internal
+    @agentFrame {
+        path /api/agent/frame
+        method POST
+    }
+    handle @agentFrame {
+        request_body {
+            max_size 524288
+        }
+        reverse_proxy 127.0.0.1:8000
+    }
+    handle {
+        request_body {
+            max_size 16384
+        }
+        reverse_proxy 127.0.0.1:8000
+    }
+    header Strict-Transport-Security "max-age=31536000"
+}

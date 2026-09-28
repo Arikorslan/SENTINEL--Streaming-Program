@@ -1,0 +1,16 @@
+Processing ./.
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: sentinel-home-cctv
+  Building wheel for sentinel-home-cctv (pyproject.toml): started
+  Building wheel for sentinel-home-cctv (pyproject.toml): finished with status 'done'
+  Created wheel for sentinel-home-cctv: filename=sentinel_home_cctv-0.2.0-py3-none-any.whl size=101039 sha256=b01d65efb394c3da74faae1cbf5095ec7703b22125f64044ccf182079abe7afe
+  Stored in directory: /tmp/pip-ephem-wheel-cache-e0pkw7fp/wheels/b3/41/19/b1dc7ede62f3503b3407d97fdce14047dd0780607de17ad270
+Successfully built sentinel-home-cctv
+
+[notice] A new release of pip is available: 26.1.2 -> 26.2.1
+[notice] To update, run: pip install --upgrade pip

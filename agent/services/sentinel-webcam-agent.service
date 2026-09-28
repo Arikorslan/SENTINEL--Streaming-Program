@@ -1,0 +1,29 @@
+[Unit]
+Description=Authorized Sentinel webcam push agent (automatic webcam capture)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=sentinel-agent
+Group=sentinel-agent
+SupplementaryGroups=video
+WorkingDirectory=/opt/sentinel-agent/agent
+ExecStart=/opt/sentinel-agent/agent/.venv/bin/python /opt/sentinel-agent/agent/run.py --config /etc/sentinel-agent/config.json
+Restart=on-failure
+RestartPreventExitStatus=2
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group
+UMask=0077
+StateDirectory=sentinel-agent
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# PrivateDevices must stay false for /dev/video access.
+PrivateDevices=no
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
