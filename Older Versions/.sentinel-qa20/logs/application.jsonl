@@ -1,0 +1,78 @@
+{"time": "2026-09-28T12:42:45.083687+00:00", "level": "INFO", "event": "server_start"}
+{"time": "2026-09-28T12:42:45.701449+00:00", "level": "INFO", "event": "http_request", "request_id": "bec3001fd5e94c749d02de4aa61510f0", "method": "GET", "route": "/", "status": 200, "duration_ms": 2.5}
+{"time": "2026-09-28T12:43:09.078335+00:00", "level": "INFO", "event": "http_request", "request_id": "52e36fcd0e3d485eb9d4468f92db7d1b", "method": "GET", "route": "/", "status": 200, "duration_ms": 1.3}
+{"time": "2026-09-28T12:43:09.132057+00:00", "level": "INFO", "event": "http_request", "request_id": "2712beea112546648aca8a096c0e9c2f", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 1.8}
+{"time": "2026-09-28T12:43:09.132164+00:00", "level": "INFO", "event": "http_request", "request_id": "2e9fdf7e617847bbb4d5ec339c362da2", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 2.5}
+{"time": "2026-09-28T12:43:09.149040+00:00", "level": "INFO", "event": "http_request", "request_id": "dca1437845474a84a23568c1e860bff9", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 1.9}
+{"time": "2026-09-28T12:43:09.274292+00:00", "level": "INFO", "event": "http_request", "request_id": "f1d231ae400149939f157a5aa8f4d8cb", "method": "GET", "route": "/api/me", "status": 401, "duration_ms": 3.9}
+{"time": "2026-09-28T12:43:14.646054+00:00", "level": "INFO", "event": "http_request", "request_id": "b530f1f5353a4b82b59741a306526c2f", "method": "GET", "route": "/", "status": 200, "duration_ms": 0.7}
+{"time": "2026-09-28T12:43:14.661739+00:00", "level": "INFO", "event": "http_request", "request_id": "04a8058943314b47974162ef11ba7511", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 0.7}
+{"time": "2026-09-28T12:43:14.664612+00:00", "level": "INFO", "event": "http_request", "request_id": "74a629faac6e49c6856bcdbb45aebb97", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 0.6}
+{"time": "2026-09-28T12:43:14.667153+00:00", "level": "INFO", "event": "http_request", "request_id": "2ca9d30576ef4d2e966bd303d1ff2229", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 0.8}
+{"time": "2026-09-28T12:43:14.674404+00:00", "level": "INFO", "event": "http_request", "request_id": "ff94852daff84b5cba79ea326d2a7ea5", "method": "GET", "route": "/api/me", "status": 401, "duration_ms": 0.5}
+{"time": "2026-09-28T12:43:14.895444+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "login", "target": ""}
+{"time": "2026-09-28T12:43:14.895919+00:00", "level": "INFO", "event": "http_request", "request_id": "1989f0b91fb4440291bcb150ecef3a76", "method": "POST", "route": "/api/login", "status": 200, "duration_ms": 114.0}
+{"time": "2026-09-28T12:43:14.900570+00:00", "level": "INFO", "event": "http_request", "request_id": "168230ebeace4d8ba6b4a40c371af15b", "method": "GET", "route": "/api/me", "status": 200, "duration_ms": 1.5}
+{"time": "2026-09-28T12:43:14.909264+00:00", "level": "INFO", "event": "http_request", "request_id": "55de3da6d53d44878deebdf0f6403cbb", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 5.6}
+{"time": "2026-09-28T12:43:15.025069+00:00", "level": "INFO", "event": "http_request", "request_id": "83ca247f4c7c4fc1b0de96cbe43849ba", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 2.3}
+{"time": "2026-09-28T12:43:15.049870+00:00", "level": "INFO", "event": "http_request", "request_id": "c598dade1afe42fd85e8ba2aeda3ad99", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 12.7}
+{"time": "2026-09-28T12:43:15.066465+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_create", "target": "6cfe01adbce64cbebb3e3fde8d44ecdc"}
+{"time": "2026-09-28T12:43:15.068207+00:00", "level": "INFO", "event": "http_request", "request_id": "e338469917464ade99a447945679d5e0", "method": "POST", "route": "/api/devices", "status": 201, "duration_ms": 9.1}
+{"time": "2026-09-28T12:43:15.077246+00:00", "level": "INFO", "event": "http_request", "request_id": "ecefe6907e514e24a343cf3179db83a5", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.5}
+{"time": "2026-09-28T12:46:01.940029+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "login", "target": ""}
+{"time": "2026-09-28T12:46:01.940688+00:00", "level": "INFO", "event": "http_request", "request_id": "9f686e4093404a90b528dfadbc3c434e", "method": "POST", "route": "/api/login", "status": 200, "duration_ms": 154.3}
+{"time": "2026-09-28T12:46:01.946419+00:00", "level": "INFO", "event": "http_request", "request_id": "0a2d4b14ad8943aba11330734d5d2be6", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.7}
+{"time": "2026-09-28T12:46:01.957332+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_delete", "target": "6cfe01adbce64cbebb3e3fde8d44ecdc"}
+{"time": "2026-09-28T12:46:01.957700+00:00", "level": "INFO", "event": "http_request", "request_id": "0911252f806148389f03e9425a5d95a2", "method": "DELETE", "route": "/api/devices/{device_id}", "status": 200, "duration_ms": 9.6}
+{"time": "2026-09-28T12:46:02.742454+00:00", "level": "INFO", "event": "http_request", "request_id": "9b296496ac1343baa33609eb8aa0024b", "method": "GET", "route": "/", "status": 200, "duration_ms": 0.7}
+{"time": "2026-09-28T12:46:02.765410+00:00", "level": "INFO", "event": "http_request", "request_id": "2976b5fa3bfe4032aec03752b223fc15", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 3.6}
+{"time": "2026-09-28T12:46:02.765975+00:00", "level": "INFO", "event": "http_request", "request_id": "d6e14c9f57924252a2842a13065a554d", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 3.0}
+{"time": "2026-09-28T12:46:02.766538+00:00", "level": "INFO", "event": "http_request", "request_id": "4bd28688abd84e8dab76f1b314220e5c", "method": "GET", "route": "/assets/{filename}", "status": 200, "duration_ms": 3.7}
+{"time": "2026-09-28T12:46:02.850421+00:00", "level": "INFO", "event": "http_request", "request_id": "d71e1000b3d940bcadc47fa7934ad7ef", "method": "GET", "route": "/api/me", "status": 401, "duration_ms": 1.8}
+{"time": "2026-09-28T12:46:03.099933+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "login", "target": ""}
+{"time": "2026-09-28T12:46:03.100496+00:00", "level": "INFO", "event": "http_request", "request_id": "f425da11220e4b7abd54d933d28d71cc", "method": "POST", "route": "/api/login", "status": 200, "duration_ms": 121.2}
+{"time": "2026-09-28T12:46:03.105059+00:00", "level": "INFO", "event": "http_request", "request_id": "31385d49b6104d3ea070588061d52336", "method": "GET", "route": "/api/me", "status": 200, "duration_ms": 1.7}
+{"time": "2026-09-28T12:46:03.110028+00:00", "level": "INFO", "event": "http_request", "request_id": "38fdf7728bf74654b5b14543ba41beda", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 1.8}
+{"time": "2026-09-28T12:46:03.217977+00:00", "level": "INFO", "event": "http_request", "request_id": "922980a233c94686a136a6f232d94cf0", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 2.0}
+{"time": "2026-09-28T12:46:03.232254+00:00", "level": "INFO", "event": "http_request", "request_id": "719f0db074134cb3b8ac3b2bb1fa89ec", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.5}
+{"time": "2026-09-28T12:46:03.260402+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_create", "target": "55097b241bb7409f8af44830d29dc54b"}
+{"time": "2026-09-28T12:46:03.260727+00:00", "level": "INFO", "event": "http_request", "request_id": "34ce2f15546445c98b72f2a9ec251e55", "method": "POST", "route": "/api/devices", "status": 201, "duration_ms": 8.4}
+{"time": "2026-09-28T12:46:03.268158+00:00", "level": "INFO", "event": "http_request", "request_id": "de833bf97993486abc6d5418357dcd3a", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.3}
+{"time": "2026-09-28T12:46:03.653738+00:00", "level": "INFO", "event": "http_request", "request_id": "66137f0a685a46028c8aa6f4b65dd633", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 3.5}
+{"time": "2026-09-28T12:46:03.665391+00:00", "level": "INFO", "event": "http_request", "request_id": "1baab0fd56bf4a1da30395681a808897", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.7}
+{"time": "2026-09-28T12:46:03.925294+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_rotate", "target": "55097b241bb7409f8af44830d29dc54b"}
+{"time": "2026-09-28T12:46:03.925629+00:00", "level": "INFO", "event": "http_request", "request_id": "3ae71d4b83e44cf7b98cec5de079bcdf", "method": "POST", "route": "/api/devices/{device_id}/rotate", "status": 200, "duration_ms": 7.5}
+{"time": "2026-09-28T12:46:03.933266+00:00", "level": "INFO", "event": "http_request", "request_id": "b0caeb527242473084905d72f2739029", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.4}
+{"time": "2026-09-28T12:46:04.064358+00:00", "level": "INFO", "event": "http_request", "request_id": "8a3f7844820f43c3a65f3387448de7ea", "method": "POST", "route": "/api/agent/heartbeat", "status": 401, "duration_ms": 2.4}
+{"time": "2026-09-28T12:46:04.109986+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_revoke", "target": "55097b241bb7409f8af44830d29dc54b"}
+{"time": "2026-09-28T12:46:04.110327+00:00", "level": "INFO", "event": "http_request", "request_id": "73b39ae7fa1f4ad082decb889b4dfe23", "method": "POST", "route": "/api/devices/{device_id}/revoke", "status": 200, "duration_ms": 8.1}
+{"time": "2026-09-28T12:46:04.115427+00:00", "level": "INFO", "event": "http_request", "request_id": "3de6633dc7f54987a318437effcf304c", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.2}
+{"time": "2026-09-28T12:46:04.173668+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_delete", "target": "55097b241bb7409f8af44830d29dc54b"}
+{"time": "2026-09-28T12:46:04.174137+00:00", "level": "INFO", "event": "http_request", "request_id": "b37d39f067bb48a79db6dc20679c6a35", "method": "DELETE", "route": "/api/devices/{device_id}", "status": 200, "duration_ms": 7.3}
+{"time": "2026-09-28T12:46:04.180089+00:00", "level": "INFO", "event": "http_request", "request_id": "0620b2181a9642f7b1a44594207c8313", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 1.9}
+{"time": "2026-09-28T12:46:04.184992+00:00", "level": "INFO", "event": "http_request", "request_id": "2719ea83f2884b91b76625934c845d7f", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 2.1}
+{"time": "2026-09-28T12:46:04.189448+00:00", "level": "INFO", "event": "http_request", "request_id": "0ac21be81d2e491eb099ff69f0597d41", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 1.9}
+{"time": "2026-09-28T12:46:04.239346+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "logout", "target": ""}
+{"time": "2026-09-28T12:46:04.239828+00:00", "level": "INFO", "event": "http_request", "request_id": "0371f9a31a8b4e1c9b3890fd999c37f7", "method": "POST", "route": "/api/logout", "status": 200, "duration_ms": 7.0}
+{"time": "2026-09-28T12:47:42.942999+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "login", "target": ""}
+{"time": "2026-09-28T12:47:42.943424+00:00", "level": "INFO", "event": "http_request", "request_id": "db8bd1ce294a4ad1b7842bf659caae47", "method": "POST", "route": "/api/login", "status": 200, "duration_ms": 90.6}
+{"time": "2026-09-28T12:47:42.951520+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_create", "target": "98e625a65c5b420294fc44a33f4ea0d1"}
+{"time": "2026-09-28T12:47:42.951887+00:00", "level": "INFO", "event": "http_request", "request_id": "4d5377d25ca149c1953fa9163ca2b7ee", "method": "POST", "route": "/api/devices", "status": 201, "duration_ms": 6.6}
+{"time": "2026-09-28T12:49:27.033544+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "login", "target": ""}
+{"time": "2026-09-28T12:49:27.033963+00:00", "level": "INFO", "event": "http_request", "request_id": "d975c7d877a34797827f9c81a43cac57", "method": "POST", "route": "/api/login", "status": 200, "duration_ms": 98.7}
+{"time": "2026-09-28T12:49:27.038134+00:00", "level": "INFO", "event": "http_request", "request_id": "220b3c4249ba41c1ac8fd51ba1104068", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.1}
+{"time": "2026-09-28T12:49:27.046528+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_delete", "target": "98e625a65c5b420294fc44a33f4ea0d1"}
+{"time": "2026-09-28T12:49:27.046850+00:00", "level": "INFO", "event": "http_request", "request_id": "c51d3e038d054433acbc9777b4497cf3", "method": "DELETE", "route": "/api/devices/{device_id}", "status": 200, "duration_ms": 7.4}
+{"time": "2026-09-28T12:49:27.369162+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "login", "target": ""}
+{"time": "2026-09-28T12:49:27.369673+00:00", "level": "INFO", "event": "http_request", "request_id": "69ba6e5173e3412cbc4e7ca1fad86039", "method": "POST", "route": "/api/login", "status": 200, "duration_ms": 98.6}
+{"time": "2026-09-28T12:49:27.378188+00:00", "level": "INFO", "event": "audit", "actor": "qa-admin", "action": "device_create", "target": "432ad0117f37407b9616904f30396ec0"}
+{"time": "2026-09-28T12:49:27.378501+00:00", "level": "INFO", "event": "http_request", "request_id": "f07feffcd0964a7599c2d1191029d9da", "method": "POST", "route": "/api/devices", "status": 201, "duration_ms": 6.2}
+{"time": "2026-09-28T12:49:27.828604+00:00", "level": "INFO", "event": "http_request", "request_id": "40ad866b521b4cafaf211bbb6abbd1cf", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 2.1}
+{"time": "2026-09-28T12:49:27.831358+00:00", "level": "INFO", "event": "http_request", "request_id": "5c5d25a03b934579b2d320478384062f", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 1.5}
+{"time": "2026-09-28T12:49:28.008321+00:00", "level": "INFO", "event": "http_request", "request_id": "504e5d2eadc6469ab2a4a1a668eeb14f", "method": "GET", "route": "/api/cameras", "status": 200, "duration_ms": 2.0}
+{"time": "2026-09-28T12:49:28.013459+00:00", "level": "INFO", "event": "http_request", "request_id": "f3d5b7a7a1ab412396f5be9a29419ab4", "method": "GET", "route": "/api/recordings", "status": 200, "duration_ms": 4.6}
+{"time": "2026-09-28T12:49:28.015761+00:00", "level": "INFO", "event": "http_request", "request_id": "32d7e14bbf5b457c8f22fee0e584e733", "method": "GET", "route": "/api/events", "status": 200, "duration_ms": 5.1}
+{"time": "2026-09-28T12:49:28.017264+00:00", "level": "INFO", "event": "http_request", "request_id": "85361ffd55544164af6a664b465b1fd4", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 6.3}
+{"time": "2026-09-28T12:49:28.017741+00:00", "level": "INFO", "event": "http_request", "request_id": "d2563204f3a047d3adc297c6bdfae259", "method": "GET", "route": "/api/devices", "status": 200, "duration_ms": 6.9}
+{"time": "2026-09-28T12:49:28.146037+00:00", "level": "INFO", "event": "http_request", "request_id": "34d4222f86434efea1e383fd449e093b", "method": "GET", "route": "/api/settings", "status": 200, "duration_ms": 7.0}
+{"time": "2026-09-28T12:49:57.861046+00:00", "level": "INFO", "event": "server_stop"}
