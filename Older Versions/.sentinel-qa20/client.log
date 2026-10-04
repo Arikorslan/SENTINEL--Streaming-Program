@@ -1,4 +1,0 @@
-2026-09-28 12:49:27,565 WARNING Webcam capture is ENABLED. This process sends the first available configured webcam to the authorized Sentinel backend. Stop the process/task/service or set enabled=false to disable capture.
-2026-09-28 12:49:27,587 INFO Capture status: searching; selected index: 15
-2026-09-28 12:49:27,734 INFO Capture status: no_camera; selected index: None
-2026-09-28 12:49:27,786 INFO Agent stopped; webcam released

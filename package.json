@@ -1,0 +1,15 @@
+{
+  "name": "sentinel-web-tooling",
+  "private": true,
+  "description": "Development-only lint/format/test tooling for server/web. Not needed to run Sentinel.",
+  "scripts": {
+    "lint": "eslint server/web/js && prettier --check server/web tests/web_ui_check.cjs",
+    "format": "prettier --write server/web tests/web_ui_check.cjs",
+    "test": "node tests/web_ui_check.cjs"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "prettier": "3.6.2"
+  }
+}

@@ -52,7 +52,33 @@ python -m uvicorn server.app:app --host 0.0.0.0 --port 8443 --workers 1 \
 
 ## Reverse proxy
 
-Run backend on `127.0.0.1:8000` and terminate TLS at a trusted reverse proxy. `deploy/Caddyfile.example` shows a private-CA template; install its CA in clients or replace it with your valid certificate setup. Set the external HTTPS origin in the backend environment and keep secure cookies enabled. Proxy buffering/timeouts should permit snapshot and range requests. The proxy and application must not log Authorization headers, cookies, body passwords or camera credentials.
+Run backend on `127.0.0.1:8000` and terminate TLS at a trusted reverse proxy. `deploy/Caddyfile.example` shows a private-CA template; install its CA in clients or replace it with your valid certificate setup. Set the external HTTPS origin in the backend environment and keep secure cookies enabled. Proxy buffering/timeouts should permit snapshot, live-stream and range requests (see below). The proxy and application must not log Authorization headers, cookies, body passwords or camera credentials.
+
+### Live video streams through a proxy (0.3.0)
+
+Live view uses one long-lived `multipart/x-mixed-replace` response per camera tile
+(`GET /api/cameras/{id}/stream`). A proxy that buffers it delivers frames in bursts or not at all,
+and the clients then fall back to slower snapshots after a few seconds.
+
+* **Caddy** needs no change: it flushes responses with no `Content-Length` immediately. Do **not**
+  set `flush_interval -1`: in that mode Caddy does not cancel the backend request when the viewer
+  leaves, so the stream can keep running and hold a stream slot.
+* **nginx** honours the `X-Accel-Buffering: no` header that Sentinel sends. To make it explicit:
+
+  ```nginx
+  location ~ ^/api/cameras/[^/]+/stream$ {
+      proxy_pass http://127.0.0.1:8000;
+      proxy_http_version 1.1;
+      proxy_buffering off;
+      proxy_read_timeout 60s;   # frames arrive continuously; offline cameras close after 20 s
+  }
+  ```
+* **Cloudflare Tunnel and other CDNs** may buffer or cut long responses. Prefer a VPN; if a tunnel
+  must be used, expect the snapshot fallback.
+
+Each stream uses one connection. Browsers allow about six HTTP/1.1 connections per site, so the
+browser client opens at most four streams and polls snapshots for the rest. `max_live_streams`
+(Settings → Performance) caps streams for the whole server.
 
 Use `--no-proxy-headers` unless the proxy trust boundary is explicitly configured. Behind a local proxy, the built-in per-IP login limit groups clients under that proxy address. Add a trusted edge limiter for more precise limits rather than blindly accepting arbitrary forwarded IPs. The current process-local limiter is not a distributed abuse defense.
 

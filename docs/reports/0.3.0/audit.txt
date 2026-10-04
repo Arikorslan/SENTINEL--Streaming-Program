@@ -1,0 +1,8 @@
+== pip-audit -r requirements.lock
+No known vulnerabilities found
+== pip-audit -r requirements-desktop-ptz-linux.lock
+No known vulnerabilities found
+== pip-audit -r agent/requirements.txt
+No known vulnerabilities found
+== npm audit
+found 0 vulnerabilities

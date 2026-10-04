@@ -1,32 +1,403 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sentinel · Camera operations</title><link rel="stylesheet" href="/assets/app.css"><script defer src="/assets/app.js"></script><script defer src="/assets/agents.js"></script></head>
-<body>
-<section id="login" class="login"><form id="loginForm" class="loginCard"><div class="brand">◈ SENTINEL</div><p class="eyebrow">YOUR SPACE. IN VIEW.</p><h1>Welcome back.</h1><p class="muted">Sign in to your private camera network.</p><label>Username<input name="username" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in →</button><p id="loginError" role="alert"></p><small>Private by design · Self-hosted monitoring</small></form></section>
-<div id="shell" hidden><aside><div class="brand">◈ SENTINEL</div><div class="workspace">HOME NETWORK<br><strong>Camera operations</strong></div><nav><button data-tab="live" class="active">▦ &nbsp; Live overview</button><button data-tab="recordings">▤ &nbsp; Recordings</button><button data-tab="events">◷ &nbsp; Activity & alerts</button><button data-tab="audit" id="auditNav">☷ &nbsp; Audit log</button><button data-tab="sessions">◇ &nbsp; Sessions</button><button data-tab="logs" id="logsNav">≡ &nbsp; System logs</button><button data-tab="targets" id="targetsNav">◇ &nbsp; Allowed hosts</button><button data-tab="settings" id="settingsNav">⚙ &nbsp; Settings</button><button data-tab="devices" id="devicesNav">Devices / webcam agents</button></nav><div class="asideBottom"><span class="dot"></span> Self-hosted · v0.2.0<br><small id="identity"></small><button id="logout" class="subtle">Sign out</button></div></aside>
-<main><header><div><p class="eyebrow">SECURITY WORKSPACE</p><h1 id="pageTitle">Live overview</h1><p class="muted" id="subtitle">A clear view of your home network.</p></div><div class="headerRight"><span id="clock"></span><button id="refreshTab">↻ Refresh tab</button><button id="add" class="primary">＋ Add camera</button></div></header>
-<div id="notice" role="status" hidden></div>
-<section id="live" class="panel"><div class="stats"><article><span>CONNECTED CAMERAS</span><strong id="onlineCount">0 <em>/ 0</em></strong><small>Live connection status</small></article><article><span>RECORDING ENABLED</span><strong id="recordCount">0</strong><small>Finalized video segments</small></article><article><span>DETECTION</span><strong id="motionCount">0</strong><small>Cameras with motion enabled</small></article></div><div class="sectionTitle"><h2>Camera feeds <span class="badge">LIVE</span></h2><span class="muted">Authenticated JPEG preview · up to 4 fps</span></div><div id="cameraGrid" class="grid"></div><div id="empty" class="empty"><span>▦</span><h2>Your network starts here.</h2><p>Add an IP camera or a webcam connected to your server.<br>Camera credentials are encrypted on disk.</p><button id="firstCamera" class="primary">Add your first camera</button></div></section>
-<section id="recordings" class="panel" hidden><div class="adminAction"><button id="diagnoseRecording">Refresh recording diagnostics</button> <button id="testRecording">Run synthetic recording self-test</button> <button class="clearData" data-kind="recordings">Delete finalized recordings</button></div><p id="recordingTestResult" role="status"></p><div id="recordingDiagnostics" class="list"></div><p class="muted">Latest 500 finalized segments. Select a recording for playback. Audio is not recorded.</p><video id="player" controls playsinline hidden></video><div id="recordingList" class="list"></div></section>
-<section id="events" class="panel" hidden><button class="clearData adminAction" data-kind="events">Clear activity / alerts</button><p class="muted">Motion and person/vehicle detections refresh every 5 seconds. These are in-app alerts, not emergency notifications.</p><div id="eventList" class="list"></div></section>
-<section id="audit" class="panel" hidden><div id="auditList" class="list"></div></section>
-<section id="sessions" class="panel" hidden><div class="sectionTitle"><div><h2>Active sessions</h2><p class="muted">Sessions survive server restarts until expiry or revocation. Last activity updates about once a minute.</p></div><button id="revokeOthers">Sign out other sessions</button></div><label id="allSessionsLabel" class="checks"><input id="allSessions" type="checkbox"> Show sessions for all users (administrator)</label><div id="sessionList" class="list"></div></section>
-<section id="logs" class="panel" hidden><button class="clearData adminAction" data-kind="logs">Clear application logs</button><p class="muted">Latest 100 application log entries · automatic refresh · rotation size/backups are configurable in Settings. Request bodies, passwords and authorization headers are not logged.</p><div id="logList" class="list"></div></section>
-<section id="targets" class="panel" hidden><p class="muted">Saved approvals apply to exact hosts/IPs and RTSP ports. Forgetting one affects future enrollment, not existing cameras. Configured network/hostname rules still apply.</p><p id="configuredTargets" class="muted"></p><div id="targetList" class="list"></div></section><section id="settings" class="panel" hidden>
-<div class="sectionTitle"><h2>Shared system settings</h2><span class="badge">ADMIN ONLY</span></div>
-<p class="muted">Changes are saved on the backend for both dashboards. Defaults affect new cameras only; existing camera switches stay unchanged.</p>
-<form id="settingsForm" style="max-width:820px"><div class="two">
-<label>Camera limit<input name="max_cameras" type="number" min="1" max="64" required></label>
-<label>Recording quota (GB)<input name="quota_gb" type="number" min="1" max="100000" step="0.01" required></label>
-<label>Recording retention (days)<input name="retention_days" type="number" min="1" max="3650" required></label>
-<label>New session lifetime (hours)<input name="session_hours" type="number" min="1" max="168" required></label></div>
-<h3>New-camera defaults</h3><div class="checks"><label><input name="default_recording" type="checkbox"> Recording</label><label><input name="default_motion" type="checkbox"> Motion alerts</label><label><input name="default_ai" type="checkbox"> AI detection (local model required)</label></div>
-<p class="hint">Lower quota/retention can permanently delete recordings at the next cleanup. Session changes apply to new logins only. AI model loading is managed on the server.</p>
-<h3>Advanced settings</h3><div id="advancedSettings"></div><button id="saveSettings" class="primary" disabled>Save settings</button> <button id="reloadSettings" type="button">Reload / discard edits</button><p id="settingsMessage" role="status"></p></form>
-<h3>Hosts &amp; network access</h3><p class="muted">Approve exact trusted hosts/IPs and RTSP ports. Forgetting an approval affects future enrollment, not running cameras.</p>
-<form id="approveHostForm" class="two" style="max-width:820px"><label>Hostname / IP only<input name="target" maxlength="253" required placeholder="camera.example.com"></label><label>RTSP port<input name="port" type="number" min="1" max="65535" value="554" required></label><button id="approveHostButton">Review and approve host</button></form><p id="hostMessage" role="status"></p><div id="settingsHosts" class="list"></div>
-<h3>Active deployment &amp; restart status</h3><p class="muted">RESTART fields above are saved for the next backend restart. Listener changes apply through the supplied launcher; update allowed origins and the desktop server URL together. The data directory needs an offline migration to preserve the database/key; it cannot be relocated while running.</p><div id="deploymentSettings" class="list"></div><h3>Data maintenance</h3><p class="muted">Separate irreversible actions. Security audit history is not cleared. Running cameras continue creating new data.</p><button class="clearData" data-kind="logs">Clear application logs</button> <button class="clearData" data-kind="events">Clear activity / alerts</button> <button class="clearData" data-kind="recordings">Delete finalized recordings</button><p id="maintenanceMessage" role="status"></p></section>
-<section id="devices" class="panel" hidden><h2>Authorized webcam agents</h2><p class="muted">Each device connects outbound using its own revocable credential. It automatically selects the first available configured webcam; devices without a camera send status only. A camera tile is created only after the first valid frame. HTTPS is required for remote devices. No audio or desktop capture.</p><button id="enrollDevice" class="primary">Register device / issue token</button><p class="hint">Install and run only on devices you own or are authorized to administer, with the users’ knowledge. Configuration examples and startup instructions are in agent/README.md.</p><div id="deviceList" class="list"></div></section><footer>LOCAL CONTROL. PRIVATE CONNECTIONS. <span>Use a VPN and HTTPS for remote access.</span></footer></main></div>
-<dialog id="cameraDialog"><form id="cameraForm"><div class="dialogHead"><div><p class="eyebrow">CONNECT A DEVICE</p><h2>Add camera</h2></div><button type="button" id="closeDialog" class="subtle">✕</button></div><label>Camera name<input name="name" placeholder="Front entrance" maxlength="80" required></label><label>Device type<select name="kind"><option value="ip">IP camera · RTSP</option><option value="usb">Server USB / built-in webcam</option></select></label><label>RTSP URL <span class="muted">(paste your camera link)</span><input name="rtsp_url" id="rtspUrl" type="password" maxlength="2048" autocomplete="new-password" spellcheck="false" placeholder="rtsp://username:password@192.168.1.64:554/Streaming/Channels/102"></label><label class="checks"><input id="showRtspUrl" type="checkbox"> Show RTSP URL</label><p class="hint">A full RTSP URL replaces the separate IP, RTSP port and path below. Embedded credentials take priority. New hostnames and public IPs will show an approval prompt before connecting. For USB cameras leave this blank.</p><details><summary class="muted">Or enter IP, port and path separately</summary><div class="two"><label>Camera IP<input name="host" placeholder="192.168.1.64"></label><label>RTSP port<input name="port" type="number" min="1" max="65535" value="554"></label></div><label>RTSP path<input name="path" value="/Streaming/Channels/102"></label><p class="hint">Hikvision substream: /Streaming/Channels/102. Mainstream: /Streaming/Channels/101. Other models may require a different path. Enable RTSP in the camera settings.</p></details><div class="two"><label>Camera username<input name="username" autocomplete="off" placeholder="Leave blank for no authentication"></label><label>Camera password<input name="password" type="password" autocomplete="new-password"></label></div><div class="two"><label>ONVIF port<input name="onvif_port" type="number" value="80" min="1" max="65535"></label><label>USB device index<input name="usb_index" type="number" value="0" min="0" max="15"></label></div><div class="two"><label>Processing / recording FPS<input name="fps" type="number" min="1" max="20" value="8"></label><label>Motion threshold (fraction)<input name="motion_threshold" type="number" min="0.001" max="1" step="0.001" value="0.025"></label></div><div class="checks"><label><input name="recording" type="checkbox"> Record continuously</label><label><input name="motion" type="checkbox" checked> Motion alerts</label><label><input name="ai" type="checkbox"> AI detection (requires local model)</label></div><p class="hint">USB devices must be connected to the backend host—not your browser's computer. Passwordless cameras should stay on an isolated camera network.</p><p id="cameraError" role="alert"></p><button class="primary" id="saveCamera">Connect camera →</button></form></dialog>
-<dialog id="agentTokenDialog"><h2>Save this device credential</h2><p id="agentTokenLabel"></p><textarea id="agentToken" readonly rows="3" spellcheck="false"></textarea><p class="hint">Shown only now. Store it privately; on Linux use chmod 600 device.token. Windows requires restrictive NTFS permissions. This is not a user/admin login token.</p><button id="downloadAgentToken">Download device.token</button><button id="closeAgentToken">Close and clear</button></dialog></body></html>
-
-
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sentinel · Camera operations</title>
+    <link rel="stylesheet" href="/assets/app.css" />
+    <script defer src="/assets/js/core.js"></script>
+    <script defer src="/assets/js/session.js"></script>
+    <script defer src="/assets/js/live.js"></script>
+    <script defer src="/assets/js/cameras.js"></script>
+    <script defer src="/assets/js/library.js"></script>
+    <script defer src="/assets/js/admin.js"></script>
+    <script defer src="/assets/js/settings.js"></script>
+    <script defer src="/assets/js/devices.js"></script>
+    <script defer src="/assets/js/main.js"></script>
+  </head>
+  <body>
+    <section id="login" class="login">
+      <form id="loginForm" class="loginCard">
+        <div class="brand">◈ SENTINEL</div>
+        <p class="eyebrow">YOUR SPACE. IN VIEW.</p>
+        <h1>Welcome back.</h1>
+        <p class="muted">Sign in to your private camera network.</p>
+        <label>Username<input name="username" autocomplete="username" required /></label
+        ><label
+          >Password<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required /></label
+        ><button class="primary">Sign in →</button>
+        <p id="loginError" role="alert"></p>
+        <small>Private by design · Self-hosted monitoring</small>
+      </form>
+    </section>
+    <div id="shell" hidden>
+      <aside>
+        <div class="brand">◈ SENTINEL</div>
+        <div class="workspace">HOME NETWORK<br /><strong>Camera operations</strong></div>
+        <nav>
+          <button data-tab="live" class="active">▦ &nbsp; Live overview</button
+          ><button data-tab="recordings">▤ &nbsp; Recordings</button
+          ><button data-tab="events">◷ &nbsp; Activity & alerts</button
+          ><button data-tab="audit" id="auditNav">☷ &nbsp; Audit log</button
+          ><button data-tab="sessions">◇ &nbsp; Sessions</button
+          ><button data-tab="logs" id="logsNav">≡ &nbsp; System logs</button
+          ><button data-tab="targets" id="targetsNav">◇ &nbsp; Allowed hosts</button
+          ><button data-tab="settings" id="settingsNav">⚙ &nbsp; Settings</button
+          ><button data-tab="devices" id="devicesNav">Devices / webcam agents</button>
+        </nav>
+        <div class="asideBottom">
+          <span class="dot"></span> Self-hosted · v{{SENTINEL_VERSION}}<br /><small
+            id="identity"
+          ></small
+          ><button id="logout" class="subtle">Sign out</button>
+        </div>
+      </aside>
+      <main>
+        <header>
+          <div>
+            <p class="eyebrow">SECURITY WORKSPACE</p>
+            <h1 id="pageTitle">Live overview</h1>
+            <p class="muted" id="subtitle">A clear view of your home network.</p>
+          </div>
+          <div class="headerRight">
+            <span id="clock"></span><button id="refreshTab">↻ Refresh tab</button
+            ><button id="add" class="primary">＋ Add camera</button>
+          </div>
+        </header>
+        <div id="notice" role="status" hidden></div>
+        <section id="live" class="panel">
+          <div class="stats">
+            <article>
+              <span>CONNECTED CAMERAS</span><strong id="onlineCount">0 <em>/ 0</em></strong
+              ><small>Live connection status</small>
+            </article>
+            <article>
+              <span>RECORDING ENABLED</span><strong id="recordCount">0</strong
+              ><small>Finalized video segments</small>
+            </article>
+            <article>
+              <span>DETECTION</span><strong id="motionCount">0</strong
+              ><small>Cameras with motion enabled</small>
+            </article>
+          </div>
+          <div class="sectionTitle">
+            <h2>Camera feeds <span class="badge">LIVE</span></h2>
+            <span class="muted">Authenticated live stream · snapshot fallback</span>
+          </div>
+          <div id="cameraGrid" class="grid"></div>
+          <div id="empty" class="empty">
+            <span>▦</span>
+            <h2>Your network starts here.</h2>
+            <p>
+              Add an IP camera or a webcam connected to your server.<br />Camera credentials are
+              encrypted on disk.
+            </p>
+            <button id="firstCamera" class="primary">Add your first camera</button>
+          </div>
+        </section>
+        <section id="recordings" class="panel" hidden>
+          <div class="adminAction">
+            <button id="diagnoseRecording">Refresh recording diagnostics</button>
+            <button id="testRecording">Run synthetic recording self-test</button>
+            <button class="clearData" data-kind="recordings">Delete finalized recordings</button>
+          </div>
+          <p id="recordingTestResult" role="status"></p>
+          <div id="recordingDiagnostics" class="list"></div>
+          <p class="muted">
+            Latest 500 finalized segments. Select a recording for playback. Audio is not recorded.
+          </p>
+          <video id="player" controls playsinline hidden></video>
+          <div id="recordingList" class="list"></div>
+        </section>
+        <section id="events" class="panel" hidden>
+          <button class="clearData adminAction" data-kind="events">Clear activity / alerts</button>
+          <p class="muted">
+            Motion and person/vehicle detections refresh every 5 seconds. These are in-app alerts,
+            not emergency notifications.
+          </p>
+          <div id="eventList" class="list"></div>
+        </section>
+        <section id="audit" class="panel" hidden><div id="auditList" class="list"></div></section>
+        <section id="sessions" class="panel" hidden>
+          <div class="sectionTitle">
+            <div>
+              <h2>Active sessions</h2>
+              <p class="muted">
+                Sessions survive server restarts until expiry or revocation. Last activity updates
+                about once a minute.
+              </p>
+            </div>
+            <button id="revokeOthers">Sign out other sessions</button>
+          </div>
+          <label id="allSessionsLabel" class="checks"
+            ><input id="allSessions" type="checkbox" /> Show sessions for all users
+            (administrator)</label
+          >
+          <div id="sessionList" class="list"></div>
+        </section>
+        <section id="logs" class="panel" hidden>
+          <button class="clearData adminAction" data-kind="logs">Clear application logs</button>
+          <p class="muted">
+            Latest 100 application log entries · automatic refresh · rotation size/backups are
+            configurable in Settings. Request bodies, passwords and authorization headers are not
+            logged.
+          </p>
+          <div id="logList" class="list"></div>
+        </section>
+        <section id="targets" class="panel" hidden>
+          <p class="muted">
+            Saved approvals apply to exact hosts/IPs and RTSP ports. Forgetting one affects future
+            enrollment, not existing cameras. Configured network/hostname rules still apply.
+          </p>
+          <p id="configuredTargets" class="muted"></p>
+          <div id="targetList" class="list"></div>
+        </section>
+        <section id="settings" class="panel" hidden>
+          <div class="sectionTitle">
+            <h2>Shared system settings</h2>
+            <span class="badge">ADMIN ONLY</span>
+          </div>
+          <p class="muted">
+            Changes are saved on the backend for both dashboards. Defaults affect new cameras only;
+            existing camera switches stay unchanged.
+          </p>
+          <form id="settingsForm" class="narrowForm">
+            <div class="two">
+              <label
+                >Camera limit<input name="max_cameras" type="number" min="1" max="64" required
+              /></label>
+              <label
+                >Recording quota (GB)<input
+                  name="quota_gb"
+                  type="number"
+                  min="1"
+                  max="100000"
+                  step="0.01"
+                  required
+              /></label>
+              <label
+                >Recording retention (days)<input
+                  name="retention_days"
+                  type="number"
+                  min="1"
+                  max="3650"
+                  required
+              /></label>
+              <label
+                >New session lifetime (hours)<input
+                  name="session_hours"
+                  type="number"
+                  min="1"
+                  max="168"
+                  required
+              /></label>
+            </div>
+            <h3>New-camera defaults</h3>
+            <div class="checks">
+              <label><input name="default_recording" type="checkbox" /> Recording</label
+              ><label><input name="default_motion" type="checkbox" /> Motion alerts</label
+              ><label
+                ><input name="default_ai" type="checkbox" /> AI detection (local model
+                required)</label
+              >
+            </div>
+            <p class="hint">
+              Lower quota/retention can permanently delete recordings at the next cleanup. Session
+              changes apply to new logins only. AI model loading is managed on the server.
+            </p>
+            <h3>Advanced settings</h3>
+            <div id="advancedSettings"></div>
+            <button id="saveSettings" class="primary" disabled>Save settings</button>
+            <button id="reloadSettings" type="button">Reload / discard edits</button>
+            <p id="settingsMessage" role="status"></p>
+          </form>
+          <h3>Hosts &amp; network access</h3>
+          <p class="muted">
+            Approve exact trusted hosts/IPs and RTSP ports. Forgetting an approval affects future
+            enrollment, not running cameras.
+          </p>
+          <form id="approveHostForm" class="two narrowForm">
+            <label
+              >Hostname / IP only<input
+                name="target"
+                maxlength="253"
+                required
+                placeholder="camera.example.com" /></label
+            ><label
+              >RTSP port<input
+                name="port"
+                type="number"
+                min="1"
+                max="65535"
+                value="554"
+                required /></label
+            ><button id="approveHostButton">Review and approve host</button>
+          </form>
+          <p id="hostMessage" role="status"></p>
+          <div id="settingsHosts" class="list"></div>
+          <h3>Active deployment &amp; restart status</h3>
+          <p class="muted">
+            RESTART fields above are saved for the next backend restart. Listener changes apply
+            through the supplied launcher; update allowed origins and the desktop server URL
+            together. The data directory needs an offline migration to preserve the database/key; it
+            cannot be relocated while running.
+          </p>
+          <div id="deploymentSettings" class="list"></div>
+          <h3>Performance &amp; GPU acceleration</h3>
+          <p class="muted">
+            Shows the video decoder, recording encoder and AI processor actually in use. Hardware is
+            detected automatically; anything unavailable falls back to the CPU. Tune speed in
+            Advanced settings → Performance and GPU acceleration.
+          </p>
+          <button id="checkPerformance" type="button">Check performance / GPU status</button>
+          <div id="performanceStatus" class="list"></div>
+          <h3>Data maintenance</h3>
+          <p class="muted">
+            Separate irreversible actions. Security audit history is not cleared. Running cameras
+            continue creating new data.
+          </p>
+          <button class="clearData" data-kind="logs">Clear application logs</button>
+          <button class="clearData" data-kind="events">Clear activity / alerts</button>
+          <button class="clearData" data-kind="recordings">Delete finalized recordings</button>
+          <p id="maintenanceMessage" role="status"></p>
+        </section>
+        <section id="devices" class="panel" hidden>
+          <h2>Authorized webcam agents</h2>
+          <p class="muted">
+            Each device connects outbound using its own revocable credential. It automatically
+            selects the first available configured webcam; devices without a camera send status
+            only. A camera tile is created only after the first valid frame. HTTPS is required for
+            remote devices. No audio or desktop capture.
+          </p>
+          <button id="enrollDevice" class="primary">Register device / issue token</button>
+          <p class="hint">
+            Install and run only on devices you own or are authorized to administer, with the users’
+            knowledge. Configuration examples and startup instructions are in agent/README.md.
+          </p>
+          <div id="deviceList" class="list"></div>
+        </section>
+        <footer>
+          LOCAL CONTROL. PRIVATE CONNECTIONS. <span>Use a VPN and HTTPS for remote access.</span>
+        </footer>
+      </main>
+    </div>
+    <dialog id="cameraDialog">
+      <form id="cameraForm">
+        <div class="dialogHead">
+          <div>
+            <p class="eyebrow">CONNECT A DEVICE</p>
+            <h2>Add camera</h2>
+          </div>
+          <button type="button" id="closeDialog" class="subtle">✕</button>
+        </div>
+        <label
+          >Camera name<input
+            name="name"
+            placeholder="Front entrance"
+            maxlength="80"
+            required /></label
+        ><label
+          >Device type<select name="kind">
+            <option value="ip">IP camera · RTSP</option>
+            <option value="usb">Server USB / built-in webcam</option>
+          </select></label
+        ><label
+          >RTSP URL <span class="muted">(paste your camera link)</span
+          ><input
+            name="rtsp_url"
+            id="rtspUrl"
+            type="password"
+            maxlength="2048"
+            autocomplete="new-password"
+            spellcheck="false"
+            placeholder="rtsp://username:password@192.168.1.64:554/Streaming/Channels/102" /></label
+        ><label class="checks"><input id="showRtspUrl" type="checkbox" /> Show RTSP URL</label>
+        <p class="hint">
+          A full RTSP URL replaces the separate IP, RTSP port and path below. Embedded credentials
+          take priority. New hostnames and public IPs will show an approval prompt before
+          connecting. For USB cameras leave this blank.
+        </p>
+        <details>
+          <summary class="muted">Or enter IP, port and path separately</summary>
+          <div class="two">
+            <label>Camera IP<input name="host" placeholder="192.168.1.64" /></label
+            ><label
+              >RTSP port<input name="port" type="number" min="1" max="65535" value="554"
+            /></label>
+          </div>
+          <label>RTSP path<input name="path" value="/Streaming/Channels/102" /></label>
+          <p class="hint">
+            Hikvision substream: /Streaming/Channels/102. Mainstream: /Streaming/Channels/101. Other
+            models may require a different path. Enable RTSP in the camera settings.
+          </p>
+        </details>
+        <div class="two">
+          <label
+            >Camera username<input
+              name="username"
+              autocomplete="off"
+              placeholder="Leave blank for no authentication" /></label
+          ><label
+            >Camera password<input name="password" type="password" autocomplete="new-password"
+          /></label>
+        </div>
+        <div class="two">
+          <label
+            >ONVIF port<input
+              name="onvif_port"
+              type="number"
+              value="80"
+              min="1"
+              max="65535" /></label
+          ><label
+            >USB device index<input name="usb_index" type="number" value="0" min="0" max="15"
+          /></label>
+        </div>
+        <div class="two">
+          <label
+            >Processing / recording FPS<input
+              name="fps"
+              type="number"
+              min="1"
+              max="30"
+              value="12" /></label
+          ><label
+            >Motion threshold (fraction)<input
+              name="motion_threshold"
+              type="number"
+              min="0.001"
+              max="1"
+              step="0.001"
+              value="0.025"
+          /></label>
+        </div>
+        <div class="checks">
+          <label><input name="recording" type="checkbox" /> Record continuously</label
+          ><label><input name="motion" type="checkbox" checked /> Motion alerts</label
+          ><label><input name="ai" type="checkbox" /> AI detection (requires local model)</label>
+        </div>
+        <p class="hint">
+          USB devices must be connected to the backend host—not your browser's computer.
+          Passwordless cameras should stay on an isolated camera network.
+        </p>
+        <p id="cameraError" role="alert"></p>
+        <button class="primary" id="saveCamera">Connect camera →</button>
+      </form>
+    </dialog>
+    <dialog id="agentTokenDialog">
+      <h2>Save this device credential</h2>
+      <p id="agentTokenLabel"></p>
+      <textarea id="agentToken" readonly rows="3" spellcheck="false"></textarea>
+      <p class="hint">
+        Shown only now. Store it privately; on Linux use chmod 600 device.token. Windows requires
+        restrictive NTFS permissions. This is not a user/admin login token.
+      </p>
+      <button id="downloadAgentToken">Download device.token</button
+      ><button id="closeAgentToken">Close and clear</button>
+    </dialog>
+  </body>
+</html>

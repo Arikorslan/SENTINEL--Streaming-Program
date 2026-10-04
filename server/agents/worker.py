@@ -2,22 +2,25 @@
 
 import queue
 import time
-import cv2
-from ..engine import Worker
-from ..settings import runtime
+
+from numpy import ndarray
+
+from ..engine import Worker, fit
 from ..logging_setup import event
+from ..settings import runtime
 
 
 class AgentWorker(Worker):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.frames = queue.Queue(maxsize=1)
+        # Latest-frame handoff: holds at most one frame so a slow encoder drops old frames.
+        self.frames: queue.Queue[tuple[ndarray, int]] = queue.Queue(maxsize=1)
         self.accepting = False
-        self.last_input = 0
-        self.frame_size = None
+        self.last_input = 0.0
+        self.frame_size: tuple[int, int, int] | None = None
         self.status = "waiting_for_agent"
 
-    def submit(self, frame, fps):
+    def submit(self, frame: ndarray, fps: int) -> None:
         with self.lock:
             self.accepting = True
             self.last_input = time.monotonic()
@@ -33,11 +36,11 @@ class AgentWorker(Worker):
             except queue.Full:
                 pass
 
-    def pause(self):
+    def pause(self) -> None:
         with self.lock:
             self.accepting = False
             self.jpeg = None
-            self.last_frame = 0
+            self.last_frame = float("-inf")
         try:
             while True:
                 self.frames.get_nowait()
@@ -45,8 +48,13 @@ class AgentWorker(Worker):
             pass
         self.set_status("waiting_for_agent")
 
-    def run(self):
-        previous = None
+    def preview_due(self, now: float) -> bool:
+        # Agents already push at a server-limited rate; network jitter bunches frames, so a
+        # second rate cap would drop good frames. Publish every frame while someone watches.
+        return self.viewed() or super().preview_due(now)
+
+    def run(self) -> None:
+        previous: ndarray | None = None
         try:
             while not self.halt.is_set():
                 try:
@@ -60,44 +68,30 @@ class AgentWorker(Worker):
                 if not self.accepting:
                     continue
                 try:
-                    if self.config["fps"] != fps:
-                        self.finish_segment()
-                        self.config["fps"] = fps
-                    h, w = frame.shape[:2]
-                    scale = min(
-                        1.0, runtime("preview_width") / w, runtime("preview_height") / h
-                    )
-                    frame = cv2.resize(
-                        frame,
-                        (
-                            max(2, int(w * scale) // 2 * 2),
-                            max(2, int(h * scale) // 2 * 2),
-                        ),
-                    )
-                    if self.frame_size != frame.shape[:2]:
-                        self.finish_segment()
-                        self.frame_size = frame.shape[:2]
-                        previous = None
-                    previous = self.analyze(frame, previous)
-                    try:
-                        self.record(frame)
-                    except Exception:
-                        self.recording_status = "storage_error"
-                        event("agent_recording_storage_error", camera_id=self.id)
-                    ok, data = cv2.imencode(
-                        ".jpg",
-                        frame,
-                        [cv2.IMWRITE_JPEG_QUALITY, runtime("jpeg_quality")],
-                    )
-                    if ok:
-                        with self.lock:
-                            if self.accepting and not self.halt.is_set():
-                                self.jpeg = data.tobytes()
-                                self.last_frame = time.time()
-                                self.status = "online"
-                except Exception:
+                    previous = self.handle(frame, fps, previous)
+                except Exception as exc:  # noqa: BLE001 - worker thread boundary; keep running
+                    if self.status != "frame_error":
+                        event("agent_frame_error", camera_id=self.id, error_type=type(exc).__name__)
                     self.set_status("frame_error")
         finally:
             self.pause()
             self.finish_segment()
             self.set_status("stopped")
+
+    def handle(self, frame: ndarray, fps: int, previous: ndarray | None) -> ndarray | None:
+        """Process one pushed frame: every frame is analyzed/recorded at the agent's rate."""
+        if self.config["fps"] != fps:
+            self.finish_segment()
+            self.config["fps"] = fps
+        frame = fit(frame, runtime("preview_width"), runtime("preview_height"))
+        if self.frame_size != frame.shape[:2]:
+            self.finish_segment()
+            self.frame_size = frame.shape[:2]
+            previous = None
+        previous = self.process(frame, previous)
+        if self.preview_due(time.monotonic()):
+            with self.lock:
+                accepting = self.accepting and not self.halt.is_set()
+            if accepting and self.publish(frame):
+                self.set_status("online")
+        return previous

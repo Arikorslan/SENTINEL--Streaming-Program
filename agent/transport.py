@@ -1,7 +1,12 @@
 """Outbound HTTPS only (except loopback development); no redirects or TLS bypass."""
 
 import ssl
+from typing import Any
+
 import httpx
+
+from . import __version__
+from .config import AgentConfig
 
 
 class AuthorizationLost(RuntimeError):
@@ -13,11 +18,9 @@ class DeliveryError(RuntimeError):
 
 
 class Transport:
-    def __init__(self, config, token):
+    def __init__(self, config: AgentConfig, token: str) -> None:
         self.config = config
-        context = ssl.create_default_context(
-            cafile=str(config.ca_file) if config.ca_file else None
-        )
+        context = ssl.create_default_context(cafile=str(config.ca_file) if config.ca_file else None)
         self.client = httpx.Client(
             base_url=config.base_url,
             verify=context,
@@ -27,11 +30,11 @@ class Transport:
             headers={
                 "Authorization": "Bearer " + token,
                 "X-Sentinel-Client": "1",
-                "User-Agent": "Sentinel-Webcam-Agent/0.2.0",
+                "User-Agent": "Sentinel-Webcam-Agent/" + __version__,
             },
         )
 
-    def _send(self, path, **kwargs):
+    def _send(self, path: str, **kwargs: Any) -> httpx.Response:
         try:
             r = self.client.post(path, **kwargs)
         except httpx.HTTPError:
@@ -40,7 +43,8 @@ class Transport:
             ) from None
         if r.status_code in (401, 403):
             raise AuthorizationLost(
-                "Device authorization rejected; capture will stop. Ask the administrator to check/reissue its token."
+                "Device authorization rejected; capture will stop. Ask the administrator to"
+                " check/reissue its token."
             )
         if r.status_code in (409, 429, 503):
             raise DeliveryError(
@@ -56,12 +60,10 @@ class Transport:
             )
         return r
 
-    def heartbeat(self, status, index):
-        return self._send(
-            "/api/agent/heartbeat", json={"status": status, "camera_index": index}
-        )
+    def heartbeat(self, status: str, index: int | None) -> httpx.Response:
+        return self._send("/api/agent/heartbeat", json={"status": status, "camera_index": index})
 
-    def frame(self, data):
+    def frame(self, data: bytes) -> httpx.Response:
         return self._send(
             "/api/agent/frame",
             content=data,
@@ -71,5 +73,5 @@ class Transport:
             },
         )
 
-    def close(self):
+    def close(self) -> None:
         self.client.close()

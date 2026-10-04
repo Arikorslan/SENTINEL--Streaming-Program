@@ -1,11 +1,13 @@
 import time
 from collections import deque
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+
 from .. import config, security
 from ..models import Login
+from ..runtime import attempts, dummy_hash, login_lock
 from ..store import db
-from ..runtime import attempts, login_lock, dummy_hash
-from .dependencies import user, admin, token_from
+from .dependencies import token_from, user
 
 router = APIRouter()
 
@@ -25,9 +27,7 @@ def login(data: Login, request: Request, response: Response):
         while len(attempts) > 4096:
             attempts.popitem(last=False)
     with db() as c:
-        row = c.execute(
-            "SELECT * FROM users WHERE username=?", (data.username,)
-        ).fetchone()
+        row = c.execute("SELECT * FROM users WHERE username=?", (data.username,)).fetchone()
     valid = security.verify(data.password, row["password"] if row else dummy_hash)
     if not row or not valid:
         security.audit("anonymous", "login_failed")
@@ -81,10 +81,11 @@ def sessions(request: Request, all_users: bool = False, who=Depends(user)):
     current_hash = security.digest(token_from(request))
     with db() as c:
         rows = c.execute(
-            "SELECT s.session_id,s.created,s.last_seen,s.expires,s.user_agent,s.client_ip,u.username,"
-            "(s.token=?) AS is_current FROM sessions s JOIN users u ON u.id=s.user_id "
-            "WHERE s.expires>? AND (? OR s.user_id=?) "
-            "ORDER BY s.created DESC LIMIT 200",
+            "SELECT s.session_id, s.created, s.last_seen, s.expires, s.user_agent, s.client_ip,"
+            " u.username, (s.token=?) AS is_current"
+            " FROM sessions s JOIN users u ON u.id=s.user_id"
+            " WHERE s.expires>? AND (? OR s.user_id=?)"
+            " ORDER BY s.created DESC LIMIT 200",
             (current_hash, time.time(), int(all_users), who["id"]),
         ).fetchall()
     return [dict(row) for row in rows]
@@ -105,9 +106,7 @@ def revoke_other_sessions(request: Request, who=Depends(user)):
 @router.delete("/api/sessions/{session_id}")
 def revoke_session(session_id: str, who=Depends(user)):
     with db() as c:
-        row = c.execute(
-            "SELECT user_id FROM sessions WHERE session_id=?", (session_id,)
-        ).fetchone()
+        row = c.execute("SELECT user_id FROM sessions WHERE session_id=?", (session_id,)).fetchone()
         if not row or (row["user_id"] != who["id"] and who["role"] != "admin"):
             raise HTTPException(404, "Session not found")
         c.execute("DELETE FROM sessions WHERE session_id=?", (session_id,))

@@ -1,7 +1,7 @@
-# Sentinel Webcam Agent · 0.2.0
+# Sentinel Webcam Agent · 0.3.0
 **Developed by Ariko & Arena**
 
-An independent, headless Python client for **Windows and Linux**. It connects **outbound** to Sentinel 0.2.0 using a unique device token; no listening port or inbound firewall rule is needed on the device. It has no PyQt, FastAPI, ONVIF or AI dependency. The full backend does not have to be installed on the device.
+An independent, headless Python client for **Windows and Linux**. It connects **outbound** to a Sentinel 0.2.0 or newer backend using a unique device token; no listening port or inbound firewall rule is needed on the device. It has no PyQt, FastAPI, ONVIF or AI dependency. The full backend does not have to be installed on the device.
 
 ## What happens when you run it
 
@@ -16,7 +16,8 @@ An independent, headless Python client for **Windows and Linux**. It connects **
 
 ## 1 · Prepare the backend and issue a token
 
-- Upgrade the backend to **0.2.0** (older versions lack the device endpoints).
+- Run backend **0.2.0 or newer** (older versions lack the device endpoints). The 0.3.0 agent uses the same protocol as 0.2.0. The only difference is that `capture.fps` may now be up to 15, and values above 10 need backend 0.3.0.
+- 0.3.0 agent changes: the newest webcam frame is always sent (no driver-buffer lag), and absent camera indices no longer flood the log with OpenCV warnings during scans.
 - In the browser or PyQt admin dashboard, open **Devices → Register device**. Give it a recognizable name.
 - Save the **one-time** token as `device.token`. Use one registration/token per device, never an administrator session/password.
 - The browser can download the token; the desktop shows it for copying. Close the dialog after saving. Tokens are not available from later list/read requests.
@@ -76,7 +77,7 @@ Both included examples are equivalent. Paths resolve relative to the configurati
 | `capture.device_index` | `auto`, or an explicit integer 0–15. |
 | `capture.scan_indices` | `[0,1,2,3]` (INI: `0,1,2,3`); 1–16 indices, each 0–15, searched in order. |
 | `capture.width`, `height` | 960×540; bounds 160–1280 and 90–720. Frame aspect ratio is preserved; no upscaling. |
-| `capture.fps` | 5; 1–10. JPEG upload cadence, not guaranteed delivered FPS. |
+| `capture.fps` | 10; 1–15. JPEG upload cadence, not guaranteed delivered FPS. Values above 10 need backend 0.3.0 or newer. |
 | `capture.jpeg_quality` | 75; 30–90. Automatically falls back to 50 if a frame would exceed 512 KiB. |
 | `capture.backend` | `auto`; Windows uses DirectShow with an open-failure MSMF fallback; Linux uses V4L2. Explicit `dshow`, `msmf`, `v4l2` also accepted. |
 | `capture.capture_timeout_seconds` | 8; 3–60. Parent terminates an unresponsive probe/read process after no frame progress. |

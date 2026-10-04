@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
+
 from .. import config
-from ..store import db
 from ..logging_setup import recent_logs
-from .dependencies import user, admin
+from ..store import db
+from .dependencies import admin, user
 
 router = APIRouter()
 
@@ -21,19 +22,14 @@ def events(after: int = 0, who=Depends(user)):
 def recordings(who=Depends(user)):
     with db() as c:
         return [
-            dict(r)
-            for r in c.execute(
-                "SELECT * FROM recordings ORDER BY created DESC LIMIT 500"
-            )
+            dict(r) for r in c.execute("SELECT * FROM recordings ORDER BY created DESC LIMIT 500")
         ]
 
 
 @router.get("/api/recordings/{recording_id}/video")
 def video(recording_id: str, who=Depends(user)):
     with db() as c:
-        row = c.execute(
-            "SELECT filename FROM recordings WHERE id=?", (recording_id,)
-        ).fetchone()
+        row = c.execute("SELECT filename FROM recordings WHERE id=?", (recording_id,)).fetchone()
     if not row:
         raise HTTPException(404)
     path = config.MEDIA / row["filename"]
@@ -45,9 +41,7 @@ def video(recording_id: str, who=Depends(user)):
 @router.get("/api/audit")
 def audit(who=Depends(admin)):
     with db() as c:
-        return [
-            dict(r) for r in c.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 200")
-        ]
+        return [dict(r) for r in c.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 200")]
 
 
 @router.get("/api/logs")

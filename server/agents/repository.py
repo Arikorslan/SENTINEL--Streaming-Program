@@ -3,13 +3,15 @@
 import secrets
 import time
 import uuid
+from typing import Any
+
 from ..security import digest
 from ..store import db
 
 MAX_DEVICES = 128
 
 
-def authenticate(authorization):
+def authenticate(authorization: str) -> dict[str, Any] | None:
     if not authorization.startswith("Bearer "):
         return None
     token = authorization[7:]
@@ -22,7 +24,7 @@ def authenticate(authorization):
     return dict(row) if row else None
 
 
-def provision(name):
+def provision(name: str) -> dict[str, str]:
     token = secrets.token_urlsafe(32)
     device_id = uuid.uuid4().hex
     with db() as c:
@@ -35,10 +37,11 @@ def provision(name):
     return {"id": device_id, "name": name, "token": token}
 
 
-def public_devices():
+def public_devices() -> list[dict[str, Any]]:
     with db() as c:
         rows = c.execute(
-            "SELECT id,name,enabled,created,last_seen,last_frame,status,camera_index,camera_id FROM devices ORDER BY name"
+            "SELECT id,name,enabled,created,last_seen,last_frame,status,camera_index,camera_id FROM"
+            " devices ORDER BY name"
         ).fetchall()
     now = time.time()
     result = []

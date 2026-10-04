@@ -1,12 +1,15 @@
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
+
 from .config import DATA
 
+
 @contextmanager
-def db():
-    con = sqlite3.connect(DATA / 'sentinel.sqlite3', timeout=15)
+def db() -> Iterator[sqlite3.Connection]:
+    con = sqlite3.connect(DATA / "sentinel.sqlite3", timeout=15)
     con.row_factory = sqlite3.Row
-    con.execute('PRAGMA foreign_keys=ON')
+    con.execute("PRAGMA foreign_keys=ON")
     try:
         yield con
         con.commit()
@@ -16,10 +19,11 @@ def db():
     finally:
         con.close()
 
-def initialize():
+
+def initialize() -> None:
     with db() as c:
-        c.execute('PRAGMA journal_mode=WAL')
-        c.executescript('''
+        c.execute("PRAGMA journal_mode=WAL")
+        c.executescript("""
         CREATE TABLE IF NOT EXISTS users (
           id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
           password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','operator','viewer')));
@@ -43,16 +47,20 @@ def initialize():
           camera_id TEXT UNIQUE REFERENCES cameras(id) ON DELETE SET NULL);
         CREATE TABLE IF NOT EXISTS audit (
           id INTEGER PRIMARY KEY, actor TEXT, action TEXT, target TEXT, created REAL);
-        ''')
+        """)
 
         # Additive migration for databases created by 0.1.0; existing tokens remain valid.
-        columns = {row['name'] for row in c.execute('PRAGMA table_info(sessions)')}
+        columns = {row["name"] for row in c.execute("PRAGMA table_info(sessions)")}
         for name, definition in {
-            'session_id': 'TEXT', 'created': 'REAL NOT NULL DEFAULT 0',
-            'last_seen': 'REAL NOT NULL DEFAULT 0', 'user_agent': "TEXT NOT NULL DEFAULT ''",
-            'client_ip': "TEXT NOT NULL DEFAULT ''"
+            "session_id": "TEXT",
+            "created": "REAL NOT NULL DEFAULT 0",
+            "last_seen": "REAL NOT NULL DEFAULT 0",
+            "user_agent": "TEXT NOT NULL DEFAULT ''",
+            "client_ip": "TEXT NOT NULL DEFAULT ''",
         }.items():
             if name not in columns:
-                c.execute(f'ALTER TABLE sessions ADD COLUMN {name} {definition}')
-        c.execute("UPDATE sessions SET session_id=lower(hex(randomblob(16))) WHERE session_id IS NULL")
-        c.execute('CREATE UNIQUE INDEX IF NOT EXISTS sessions_public_id ON sessions(session_id)')
+                c.execute(f"ALTER TABLE sessions ADD COLUMN {name} {definition}")
+        c.execute(
+            "UPDATE sessions SET session_id=lower(hex(randomblob(16))) WHERE session_id IS NULL"
+        )
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS sessions_public_id ON sessions(session_id)")

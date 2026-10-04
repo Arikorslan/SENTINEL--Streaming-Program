@@ -13,3 +13,9 @@ sentinel-data
 agent/config.json
 agent/config.ini
 agent/agent.log*
+node_modules
+.coverage
+.mypy_cache
+.ruff_cache
+tests
+scripts/qa

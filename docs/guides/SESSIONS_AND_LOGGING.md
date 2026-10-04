@@ -61,4 +61,4 @@ Logs contain operational identifiers/usernames and session metadata contains cli
 
 Stop the old server, back up the entire database/key/media directory, replace the source with 0.1.1, and start a single worker. Startup adds session metadata columns/index without dropping existing sessions. No new dependencies are required. For the web client, reload the page to get the new JavaScript (responses are no-store). General schema migration tooling is still a future release requirement.
 
-Regression checks: 29 automated tests plus `scripts/session_browser_qa.py` against an isolated test account/server. The browser test deliberately removes cookies in a synthetic cross-site iframe, checks persistence across reload, and verifies revocation and logging.
+Regression checks: the session tests in `tests/server/test_api.py` plus `scripts/qa/session_browser_qa.py` against an isolated test account/server. The browser test deliberately removes cookies in a synthetic cross-site iframe, checks persistence across reload, and verifies revocation and logging.

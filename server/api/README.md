@@ -7,10 +7,11 @@ Routers are registered in `server/app.py`. Import shared objects from `runtime.p
 | `dependencies.py` | User session extraction, viewer/operator/admin checks, camera lookup |
 | `auth.py` | Login/logout, current user, session inventory/revocation |
 | `cameras.py` | Redacted camera list/enrollment/deletion, features, snapshots, PTZ |
+| `stream.py` | `GET /api/cameras/{id}/stream`: bounded MJPEG live stream (slots, session recheck, offline close) |
 | `library.py` | Events, audit and authenticated recording playback/range requests |
 | `network.py` | Camera destination checks and saved administrator approvals |
 | `preferences.py` | Runtime settings and settings metadata |
-| `maintenance.py` | Logs, separate confirmed clearing, recording diagnostics/self-test/finalization |
+| `maintenance.py` | Logs, separate confirmed clearing, recording diagnostics/self-test/finalization, `GET /api/performance` |
 | `agents.py` | Admin-only provisioning plus narrowly scoped device heartbeat/frame ingress |
 | `web.py` | Health endpoint, index and an exact three-file browser-asset whitelist |
 

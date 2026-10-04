@@ -28,7 +28,7 @@ Moving controls out of the grid keeps each tile primarily for viewing. Existing 
 
 ## Stream behavior
 
-This change uses the existing authenticated JPEG preview pipeline; it does not add WebRTC, direct RTSP playback, audio or high-frame-rate/mainstream switching. The desktop polls approximately every 350 ms, limited by network/server/camera performance. Full view enlarges the available decoded preview rather than increasing the backend capture resolution.
+Since 0.3.0 each visible tile receives an authenticated MJPEG stream (`/api/cameras/{id}/stream`, up to *Live stream max FPS*, default 15) in both dashboards, with up to four streams per browser or desktop client; further tiles and any client that cannot stream fall back to authenticated JPEG snapshots (about 2–3 per second). It does not add WebRTC, direct RTSP playback, audio or mainstream switching. Full view enlarges the available decoded preview rather than increasing the backend capture resolution. See [PERFORMANCE.md](PERFORMANCE.md).
 
 - Grid view requests only its visible cameras (at most four).
 - Full view requests only the selected camera (one).

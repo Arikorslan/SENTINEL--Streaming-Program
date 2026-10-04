@@ -1,30 +1,31 @@
 """Visible, owner-installed webcam agent. No audio, screen capture or remote commands."""
 
 import argparse
-import os
 import logging
-from logging.handlers import RotatingFileHandler
 import multiprocessing
+import os
 import signal
 import sys
 import threading
 import time
-from .config import load_config, read_token
+from collections.abc import Callable, Sequence
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
 from .capture import CaptureSupervisor
-from .transport import Transport, AuthorizationLost, DeliveryError
+from .config import AgentConfig, load_config, read_token
+from .transport import AuthorizationLost, DeliveryError, Transport
 
 log = logging.getLogger("sentinel.agent")
 
 
-def configure_logging(path):
+def configure_logging(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     log.setLevel(logging.INFO)
     formatter = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
     for handler in (
         logging.StreamHandler(),
-        RotatingFileHandler(
-            path, maxBytes=1024 * 1024, backupCount=3, encoding="utf-8"
-        ),
+        RotatingFileHandler(path, maxBytes=1024 * 1024, backupCount=3, encoding="utf-8"),
     ):
         handler.setFormatter(formatter)
         log.addHandler(handler)
@@ -33,21 +34,23 @@ def configure_logging(path):
 
 
 def run(
-    config,
-    token,
-    stop=None,
-    transport_factory=Transport,
-    capture_factory=CaptureSupervisor,
-):
+    config: AgentConfig,
+    token: str,
+    stop: threading.Event | None = None,
+    transport_factory: Callable[[AgentConfig, str], Transport] = Transport,
+    capture_factory: Callable[[AgentConfig], CaptureSupervisor] = CaptureSupervisor,
+) -> int:
     stop = stop or threading.Event()
     transport = transport_factory(config, token)
-    capture = None
-    heartbeat_due = 0
-    retry_due = 0
+    capture: CaptureSupervisor | None = None  # created only after the backend accepts the token
+    heartbeat_due = 0.0
+    retry_due = 0.0
     last_status = None
     authenticated = False
     log.warning(
-        "Webcam capture is %s. This process sends the first available configured webcam to the authorized Sentinel backend. Stop the process/task/service or set enabled=false to disable capture.",
+        "Webcam capture is %s. This process sends the first available configured webcam to the"
+        " authorized Sentinel backend. Stop the process/task/service or set enabled=false to"
+        " disable capture.",
         "ENABLED" if config.enabled else "DISABLED",
     )
     try:
@@ -59,18 +62,16 @@ def run(
             try:
                 # Do not open a webcam until the device credential is accepted.
                 if not authenticated:
-                    transport.heartbeat(
-                        "searching" if config.enabled else "disabled", None
-                    )
+                    transport.heartbeat("searching" if config.enabled else "disabled", None)
                     authenticated = True
                     capture = capture_factory(config)
                     heartbeat_due = 0
+                if capture is None:  # unreachable: set when authenticated becomes True
+                    continue
                 data = capture.poll()
                 status = capture.status
                 if status != last_status:
-                    log.info(
-                        "Capture status: %s; selected index: %s", status, capture.index
-                    )
+                    log.info("Capture status: %s; selected index: %s", status, capture.index)
                     last_status = status
                     heartbeat_due = 0
                 if now >= heartbeat_due:
@@ -80,7 +81,8 @@ def run(
                     transport.frame(data)
             except DeliveryError as exc:
                 log.warning("%s", exc)
-                # Release local webcam during a network outage instead of capturing unseen data indefinitely.
+                # Release the webcam during a network outage instead of capturing unseen data
+                # indefinitely.
                 if capture is not None:
                     capture.close()
                     capture = None
@@ -103,11 +105,9 @@ def run(
     return 0
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--config", required=True, help="JSON or INI configuration path"
-    )
+    parser.add_argument("--config", required=True, help="JSON or INI configuration path")
     parser.add_argument(
         "--check-config",
         action="store_true",
@@ -118,9 +118,7 @@ def main(argv=None):
         config = load_config(args.config)
         token = read_token(config.token_file)
         if args.check_config:
-            print(
-                "Configuration and token format valid. No webcam or network was opened."
-            )
+            print("Configuration and token format valid. No webcam or network was opened.")
             return 0
         if os.name != "nt":
             os.umask(0o077)

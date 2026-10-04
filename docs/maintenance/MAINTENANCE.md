@@ -67,4 +67,4 @@ Disconnect external access, preserve a restricted forensic copy, revoke all sess
 
 ## Device credentials after backup/restore
 
-The 0.2.0 database contains hashed device credentials. Restoring an old backup can restore old credential validity: revoke/rotate affected device registrations and redeploy their private token files. Back up local agent configuration/token files only to restricted encrypted storage, separately from source archives. Test no-camera/reconnect and startup-stop behavior after OS/driver changes.
+Since 0.2.0 the database contains hashed device credentials. Restoring an old backup can restore old credential validity: revoke/rotate affected device registrations and redeploy their private token files. Back up local agent configuration/token files only to restricted encrypted storage, separately from source archives. Test no-camera/reconnect and startup-stop behavior after OS/driver changes.

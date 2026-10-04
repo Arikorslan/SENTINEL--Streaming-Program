@@ -2,17 +2,21 @@
 
 import asyncio
 import json
+import sqlite3
 import time
 import uuid
-from typing import Literal
+from typing import Any, Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Request
+from numpy import ndarray
 from pydantic import BaseModel, ConfigDict, Field
+
 from .. import config, security, settings
-from ..store import db
-from ..runtime import engine, mutation_lock
-from ..models import CameraInput
+from ..agents import frames, repository
 from ..engine import load_config
-from ..agents import repository, frames
+from ..models import CameraInput
+from ..runtime import engine, mutation_lock
+from ..store import db
 from .dependencies import admin
 
 router = APIRouter()
@@ -25,20 +29,18 @@ class DeviceName(BaseModel):
 
 class Heartbeat(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    status: Literal[
-        "searching", "capturing", "no_camera", "disabled", "camera_error", "stopping"
-    ]
+    status: Literal["searching", "capturing", "no_camera", "disabled", "camera_error", "stopping"]
     camera_index: int | None = Field(default=None, ge=0, le=15)
 
 
-def device(request: Request):
+def device(request: Request) -> dict[str, Any]:
     row = repository.authenticate(request.headers.get("authorization", ""))
     if not row:
         raise HTTPException(401, "Device token invalid or revoked")
     return row
 
 
-def active(c, who):
+def active(c: sqlite3.Connection, who: dict[str, Any]) -> dict[str, Any]:
     row = c.execute(
         "SELECT * FROM devices WHERE id=? AND enabled=1 AND token_hash=?",
         (who["id"], who["token_hash"]),
@@ -75,7 +77,8 @@ def rotate_device(device_id: str, who=Depends(admin)):
             if not row:
                 raise HTTPException(404, "Device not found")
             c.execute(
-                "UPDATE devices SET token_hash=?,enabled=1,status='registered',last_seen=0,last_frame=0 WHERE id=?",
+                "UPDATE devices SET"
+                " token_hash=?,enabled=1,status='registered',last_seen=0,last_frame=0 WHERE id=?",
                 (security.digest(token), device_id),
             )
         worker = engine.workers.get(row["camera_id"])
@@ -90,14 +93,10 @@ def rotate_device(device_id: str, who=Depends(admin)):
 def revoke_device(device_id: str, who=Depends(admin)):
     with mutation_lock:
         with db() as c:
-            row = c.execute(
-                "SELECT camera_id FROM devices WHERE id=?", (device_id,)
-            ).fetchone()
+            row = c.execute("SELECT camera_id FROM devices WHERE id=?", (device_id,)).fetchone()
             if not row:
                 raise HTTPException(404, "Device not found")
-            c.execute(
-                "UPDATE devices SET enabled=0,status='revoked' WHERE id=?", (device_id,)
-            )
+            c.execute("UPDATE devices SET enabled=0,status='revoked' WHERE id=?", (device_id,))
         worker = engine.workers.get(row["camera_id"])
         if worker and hasattr(worker, "pause"):
             worker.pause()
@@ -110,14 +109,10 @@ def revoke_device(device_id: str, who=Depends(admin)):
 def delete_device(device_id: str, who=Depends(admin)):
     with mutation_lock:
         with db() as c:
-            row = c.execute(
-                "SELECT camera_id FROM devices WHERE id=?", (device_id,)
-            ).fetchone()
+            row = c.execute("SELECT camera_id FROM devices WHERE id=?", (device_id,)).fetchone()
             if not row:
                 raise HTTPException(404, "Device not found")
-            c.execute(
-                "UPDATE devices SET enabled=0,status='revoked' WHERE id=?", (device_id,)
-            )
+            c.execute("UPDATE devices SET enabled=0,status='revoked' WHERE id=?", (device_id,))
         if row["camera_id"]:
             try:
                 engine.stop_one(row["camera_id"])
@@ -146,6 +141,7 @@ def heartbeat(data: Heartbeat, who=Depends(device)):
             "UPDATE devices SET last_seen=?,status=?,camera_index=? WHERE id=?",
             (time.time(), data.status, data.camera_index, row["id"]),
         )
+        _touched.pop(row["id"], None)  # the next frame rewrites status immediately
         if data.status != "capturing":
             worker = engine.workers.get(row["camera_id"])
             if worker and hasattr(worker, "pause"):
@@ -160,17 +156,17 @@ async def upload_frame(request: Request, who=Depends(device)):
     try:
         fps = int(request.headers.get("x-capture-fps", "5"))
     except ValueError:
-        raise HTTPException(422, "Capture FPS must be 1–10") from None
-    if not 1 <= fps <= 10:
-        raise HTTPException(422, "Capture FPS must be 1–10")
+        raise HTTPException(422, "Capture FPS must be 1–15") from None
+    if not 1 <= fps <= frames.MAX_AGENT_FPS:
+        raise HTTPException(422, "Capture FPS must be 1–15")
     if not frames.rate_allowed(who["id"]):
-        raise HTTPException(429, "Frame rate limit; send at most 10 FPS")
+        raise HTTPException(429, "Frame rate limit; send at most 15 FPS")
     data = await request.body()
     try:
         frame = await asyncio.to_thread(frames.decode, data)
     except BlockingIOError:
         raise HTTPException(429, "Decoder busy; drop this frame") from None
-    except Exception:
+    except ValueError:
         raise HTTPException(
             422, "Invalid JPEG or dimensions; maximum 1280x720 and 512 KiB"
         ) from None
@@ -178,16 +174,17 @@ async def upload_frame(request: Request, who=Depends(device)):
     return await asyncio.to_thread(deliver_frame, who, frame, fps)
 
 
-def deliver_frame(who, frame, fps):
+TOUCH_INTERVAL = 1.0
+_touched: dict[str, float] = {}  # device id -> monotonic time of last status write (mutation_lock)
+
+
+def deliver_frame(who: dict[str, Any], frame: ndarray, fps: int) -> dict[str, Any]:
     with mutation_lock:
         with db() as c:
             row = active(c, who)
             camera_id = row["camera_id"]
             if not camera_id:
-                if (
-                    c.execute("SELECT count(*) FROM cameras").fetchone()[0]
-                    >= config.MAX_CAMERAS
-                ):
+                if c.execute("SELECT count(*) FROM cameras").fetchone()[0] >= config.MAX_CAMERAS:
                     raise HTTPException(
                         409, "Camera limit reached; device status is still accepted"
                     )
@@ -207,14 +204,10 @@ def deliver_frame(who, frame, fps):
                     "INSERT INTO cameras VALUES(?,?,?)",
                     (camera_id, row["name"], security.encrypt(json.dumps(camera))),
                 )
-                c.execute(
-                    "UPDATE devices SET camera_id=? WHERE id=?", (camera_id, row["id"])
-                )
+                c.execute("UPDATE devices SET camera_id=? WHERE id=?", (camera_id, row["id"]))
                 new = True
             else:
-                stored = c.execute(
-                    "SELECT * FROM cameras WHERE id=?", (camera_id,)
-                ).fetchone()
+                stored = c.execute("SELECT * FROM cameras WHERE id=?", (camera_id,)).fetchone()
                 camera = load_config(stored)
                 new = False
                 if camera["fps"] != fps:
@@ -223,10 +216,17 @@ def deliver_frame(who, frame, fps):
                         "UPDATE cameras SET config=? WHERE id=?",
                         (security.encrypt(json.dumps(camera)), camera_id),
                     )
-            c.execute(
-                "UPDATE devices SET last_seen=?,last_frame=?,status='capturing' WHERE id=?",
-                (time.time(), time.time(), row["id"]),
-            )
+            now, tick = time.time(), time.monotonic()  # stored wall time; throttle on monotonic
+            # One write per device per second is enough for status; per-frame writes at
+            # 15 FPS would contend with every other SQLite writer.
+            if new or tick - _touched.get(row["id"], float("-inf")) >= TOUCH_INTERVAL:
+                c.execute(
+                    "UPDATE devices SET last_seen=?,last_frame=?,status='capturing' WHERE id=?",
+                    (now, now, row["id"]),
+                )
+                _touched[row["id"]] = tick
+                if len(_touched) > 512:
+                    _touched.pop(next(iter(_touched)))
         worker = engine.workers.get(camera_id)
         if worker is None:
             engine.add(camera_id, camera)

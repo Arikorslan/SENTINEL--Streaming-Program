@@ -1,0 +1,71 @@
+{
+  "source": "mediamtx RTSP, FFmpeg testsrc2 1280x720 @25 fps, libx264 ultrafast zerolatency, GOP 25, -re -readrate_initial_burst 0",
+  "host": "2 vCPU Linux x86-64 sandbox, no GPU; the publisher's x264 encode shares the same CPUs",
+  "server": "recording on, 10 s segments, motion on, default performance settings, one camera, 45 s per run",
+  "reference_direct_decode": {
+    "delay_median_s": -0.41,
+    "delay_p95_s": -0.29,
+    "distinct_fps": 26.35,
+    "note": "constant clock offset; subtract from Sentinel medians"
+  },
+  "runs": [
+    {
+      "version": "new",
+      "decode_errors_logged": 0,
+      "result": {
+        "distinct_fps": 11.47,
+        "max_freeze_s": 0.17,
+        "frames": 516,
+        "delay_median_s": -0.38,
+        "delay_p95_s": -0.36,
+        "drift_s": -0.0,
+        "server_cpu_percent": 46.5,
+        "mode": "stream",
+        "seconds": 45.0,
+        "recordings_finalized": 4
+      }
+    },
+    {
+      "version": "new",
+      "decode_errors_logged": 0,
+      "result": {
+        "distinct_fps": 4.0,
+        "max_freeze_s": 0.26,
+        "frames": 180,
+        "delay_median_s": -0.35,
+        "delay_p95_s": -0.31,
+        "drift_s": -0.02,
+        "server_cpu_percent": 27.5,
+        "mode": "snapshot",
+        "seconds": 45.0,
+        "recordings_finalized": 4
+      }
+    },
+    {
+      "version": "old",
+      "decode_errors_logged": 5,
+      "result": {
+        "distinct_fps": 3.93,
+        "max_freeze_s": 0.51,
+        "frames": 177,
+        "delay_median_s": 11.69,
+        "delay_p95_s": 19.63,
+        "drift_s": 13.91,
+        "server_cpu_percent": 10.5,
+        "mode": "snapshot",
+        "seconds": 45.0,
+        "recordings_finalized": 4
+      }
+    }
+  ],
+  "cpu_repeat_runs_0_3_0": {
+    "stream": [
+      25.8,
+      26.1
+    ],
+    "snapshot": [
+      26.1
+    ],
+    "note": "the 46.5% stream run coincided with CPU contention and was not reproducible"
+  }
+}

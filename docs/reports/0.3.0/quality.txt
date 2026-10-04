@@ -1,0 +1,16 @@
+== black --check server desktop agent tests scripts docs/manual/tools
+87 files would be left unchanged.
+== ruff check server desktop agent tests scripts docs/manual/tools
+All checks passed!
+== mypy
+Success: no issues found in 62 source files
+== npm run lint (eslint + prettier)
+All matched files use Prettier code style!
+== node tests/web_ui_check.cjs
+Camera form: cancel, confirm and already-allowed flows passed.
+Device token: close clearing, stale and signed-out response rejection passed.
+API error messages passed.
+MJPEG stream parsing: all chunk splits and malformed parts passed.
+Live feed: waits while detached, starts when attached, stops when stopped passed.
+== desktop tests after edit
+42 passed in 0.50s

@@ -1,0 +1,333 @@
+<!--
+  Sentinel CCTV user manual, chapter content. Built by docs/manual/tools/build_manual.py.
+  h1 = chapter, h2 = section (numbered automatically, listed in the table of contents).
+  <figure> elements are numbered automatically. Images live in docs/manual/images/.
+  Callouts: <div class="callout tip|note|warn"><b>Title</b> text</div>
+-->
+
+<h1 id="intro">Welcome to Sentinel CCTV</h1>
+<p class="lead">
+  Sentinel CCTV is a private, self-hosted video surveillance system. One backend connects to your
+  IP cameras, USB webcams and remote webcam agents, records video and raises motion and AI alerts.
+  You can watch and manage everything from a web browser (computer, tablet or phone) or from the
+  native desktop dashboard for Windows and Linux.
+</p>
+
+<h2 id="intro-parts">How the parts fit together</h2>
+<table>
+  <tr><th style="width:28%">Component</th><th>What it does</th></tr>
+  <tr><td><b>Backend server</b></td><td>Runs on a Windows PC, a Linux server or a Raspberry Pi 4 (8 GB recommended). It connects to cameras, stores recordings and settings, detects motion and serves both dashboards. Everything stays on your own hardware; no cloud account is needed.</td></tr>
+  <tr><td><b>Browser dashboard</b></td><td>Open the backend address in any modern browser. It works on desktops, tablets and phones.</td></tr>
+  <tr><td><b>Desktop dashboard</b></td><td>A native PyQt6 application with a 2&nbsp;×&nbsp;2 camera wall, full-screen view, playback and the same administration tools.</td></tr>
+  <tr><td><b>Webcam agent</b></td><td>A small, headless program for other Windows or Linux computers. It sends that computer's webcam to the backend over an authenticated, outbound HTTPS connection.</td></tr>
+</table>
+
+<h2 id="intro-roles">User roles</h2>
+<p>Every account has one of three roles. The dashboards show only the controls a role is allowed to use.</p>
+<table>
+  <tr><th style="width:18%">Role</th><th>Can do</th></tr>
+  <tr><td><span class="pill">Viewer</span></td><td>Watch live video, browse recordings and activity, and manage their own sessions.</td></tr>
+  <tr><td><span class="pill">Operator</span></td><td>Everything a viewer can, plus switch recording, motion and AI on or off per camera, and use pan/tilt/zoom (PTZ).</td></tr>
+  <tr><td><span class="pill admin">Administrator</span></td><td>Everything, including adding and removing cameras, Settings, allowed hosts, webcam devices, system logs, the audit log, data maintenance and every user's sessions.</td></tr>
+</table>
+
+<h2 id="intro-conventions">Conventions in this manual</h2>
+<p>Buttons and menu items are written in <b>bold</b>, for example <b>Add camera</b>. Values you type are shown as <code>code</code>. Screenshots come from Sentinel 0.3.0 with four sample cameras: Driveway, Front door, Backyard and Storeroom.</p>
+<div class="row3">
+<div class="callout tip"><b>Tip</b> Tips save time or improve picture quality.</div>
+<div class="callout note"><b>Note</b> Notes explain behaviour that may not be obvious.</div>
+<div class="callout warn"><b>Important</b> Warnings protect your security, privacy or recordings.</div>
+</div>
+
+<h1 id="install">Installing and starting Sentinel</h1>
+
+<h2 id="install-req">System requirements</h2>
+<table>
+  <tr><th style="width:28%">Item</th><th>Requirement</th></tr>
+  <tr><td>Operating system</td><td>Windows 10/11 (64-bit), a 64-bit Linux distribution, or Raspberry Pi OS 64-bit on a Raspberry Pi 4 (8 GB).</td></tr>
+  <tr><td>Python</td><td>3.11, 3.12 or 3.13. The Windows installer can install it for you.</td></tr>
+  <tr><td>FFmpeg</td><td>Needed to finish recordings. The installers offer to install it.</td></tr>
+  <tr><td>Cameras</td><td>RTSP IP cameras (for example Hikvision), USB or built-in webcams on the server, and webcams on other PCs through the agent.</td></tr>
+  <tr><td>Graphics card (optional)</td><td>NVIDIA, Intel or AMD GPUs and the Raspberry Pi video engine are detected automatically and used when they work. Without one, Sentinel uses the CPU (see Chapter <a href="#perf" class="xref"></a>).</td></tr>
+</table>
+
+<h2 id="install-windows">Windows: automatic setup</h2>
+<ol class="steps">
+  <li>Extract the <b>Sentinel-CCTV</b> ZIP to a folder such as <code>C:\Sentinel</code>.</li>
+  <li>Double-click <b>setup.bat</b>. It creates a private Python environment, installs everything, offers to install missing Python or FFmpeg with your permission, and asks you to create the first <b>administrator</b> password.</li>
+  <li>Double-click <b>start-server.bat</b> and keep that window open. This window is the backend.</li>
+  <li>Open <code>http://127.0.0.1:8000</code> in your browser, or double-click <b>start-desktop.bat</b> for the desktop dashboard.</li>
+</ol>
+
+<h2 id="install-linux">Linux and Raspberry Pi</h2>
+<pre>bash setup.sh --profile server --install-system-deps   # headless backend (Raspberry Pi)
+bash setup.sh --profile full                           # backend + desktop dashboard
+bash start-server.sh                                   # start the backend
+bash start-desktop.sh                                  # start the desktop dashboard</pre>
+<p>To create another administrator later, run <code>create-admin.sh</code> (Linux) or <code>create-admin.bat</code> (Windows). To check an installation, run <code>check-install.sh</code> or <code>check-install.bat</code>.</p>
+
+<div class="callout warn"><b>Remote access</b> By default the backend listens only on this computer (<code>127.0.0.1</code>). To watch from outside your home, use a VPN, or an HTTPS reverse proxy such as Caddy or nginx in front of Sentinel. Never expose plain HTTP to the internet. <code>docs/guides/DEPLOYMENT.md</code> in the package gives step-by-step examples.</div>
+
+<h1 id="signin">Signing in</h1>
+
+<h2 id="signin-browser">Browser</h2>
+<p>Open the backend address and enter your username and password. Sessions last 8 hours by default, and an administrator can change this in Settings. After 10 failed attempts in one minute from the same address, sign-in pauses for one minute.</p>
+<figure class="narrow"><img src="images/web-01-login.jpg"><figcaption>The browser sign-in page.</figcaption></figure>
+
+<h2 id="signin-desktop">Desktop dashboard</h2>
+<p>When the desktop dashboard starts it asks for the <b>Backend URL</b>, your username and password. On the server itself the URL is <code>http://127.0.0.1:8000</code>. From another computer, use the <code>https://</code> address of your VPN or reverse proxy, because plain HTTP is only accepted on the same machine.</p>
+<figure class="narrow"><img src="images/desktop-01-login.jpg"><figcaption>Desktop sign-in dialog.</figcaption></figure>
+
+<h1 id="live">Live overview</h1>
+<p>The <b>Live overview</b> is the home page. Three summary cards show how many cameras are connected, how many are recording and how many have motion detection enabled. Below them, every camera has a live tile.</p>
+<figure><img src="images/web-02-live.jpg"><figcaption>Browser dashboard: navigation on the left, summary cards and live camera tiles.</figcaption></figure>
+
+<h2 id="live-grid">The camera grid</h2>
+<p>Tiles show smooth live video, up to 15 frames per second by default. Each tile has the camera name and its status (<i>online</i>, <i>connecting</i> or <i>offline</i>). A detail line shows the recording state, AI state and the frame rate currently being delivered. Cameras whose video is decoded by the graphics card are marked <b>GPU</b>.</p>
+<figure><img src="images/web-02b-grid.jpg"><figcaption>Four cameras in the browser grid, each with its live timestamp and controls.</figcaption></figure>
+<div class="callout note"><b>How live video is delivered</b> Each visible tile receives a continuous video stream. A browser plays up to four streams at once. Further tiles, and tiles on very slow connections, switch automatically to quick still pictures (about two to three per second) and retry streaming every 30 seconds. Tiles scrolled out of view or on a hidden browser tab pause to save bandwidth.</div>
+
+<h2 id="live-controls">Camera tile controls</h2>
+<figure class="half"><img src="images/web-03-tile.jpg"><figcaption>A camera tile with its controls.</figcaption></figure>
+<table>
+  <tr><th style="width:24%">Control</th><th>Action</th><th style="width:18%">Role</th></tr>
+  <tr><td><b>Record: on/off</b></td><td>Starts or stops continuous recording for this camera.</td><td>Operator</td></tr>
+  <tr><td><b>Motion: on/off</b></td><td>Enables or disables motion alerts.</td><td>Operator</td></tr>
+  <tr><td><b>AI: on/off</b></td><td>Person and vehicle detection. It shows <i>unavailable</i> until the optional AI model is installed.</td><td>Operator</td></tr>
+  <tr><td><b>← ↑ ↓ →</b>, <b>+</b> / <b>−</b>, <b>Stop</b></td><td>Pan, tilt and zoom for ONVIF PTZ cameras. Movement is short and bounded; <b>Stop</b> halts it immediately.</td><td>Operator</td></tr>
+  <tr><td><b>Remove</b></td><td>Deletes the camera after confirmation. Existing recordings stay in the library. For an agent camera, the device is also revoked.</td><td>Administrator</td></tr>
+</table>
+<p><b>Full screen:</b> double-click a camera picture in the browser to view it full screen, and press <kbd>Esc</kbd> to return.</p>
+
+<h2 id="live-mobile">Phones and tablets</h2>
+<p>The browser dashboard adapts to small screens: the menu moves to the top and tiles stack in one column. Viewers see video only, without control buttons.</p>
+<figure class="phone"><img src="images/web-18-mobile-viewer.jpg"><figcaption>A viewer account on a phone.</figcaption></figure>
+
+<h1 id="cameras">Adding cameras</h1>
+<p>Administrators add cameras with <b>＋ Add camera</b> (top right in the browser) or <b>Add camera</b> on the desktop Live overview.</p>
+<figure class="narrow"><img src="images/web-04-add-camera.jpg"><figcaption>The Add camera form. A full RTSP link can be pasted in one field.</figcaption></figure>
+
+<h2 id="cameras-ip">IP cameras (RTSP)</h2>
+<ol class="steps">
+  <li>Enter a <b>Camera name</b>, for example <code>Front door</code>.</li>
+  <li>Leave <b>Device type</b> as <b>IP camera · RTSP</b>.</li>
+  <li>Paste the camera's full link into <b>RTSP URL</b>, for example <code>rtsp://user:password@192.168.1.64:554/Streaming/Channels/102</code>. Tick <b>Show RTSP URL</b> to check what you typed.<br>Alternatively, enter <b>Camera IP</b>, <b>RTSP port</b>, <b>RTSP path</b>, <b>Camera username</b> and <b>Camera password</b> separately. Leave username and password empty for cameras without a password.</li>
+  <li>Choose the processing frame rate (1–30, default 12) and the motion threshold, and tick <b>Recording</b>, <b>Motion</b> or <b>AI</b> as needed.</li>
+  <li>Click <b>Connect camera →</b> (desktop: <b>OK</b>). The camera appears on the Live overview within a few seconds.</li>
+</ol>
+<table>
+  <tr><th style="width:34%">Camera brand / stream</th><th>Typical RTSP path</th></tr>
+  <tr><td>Hikvision, sub-stream (recommended)</td><td><code>/Streaming/Channels/102</code> (pre-filled)</td></tr>
+  <tr><td>Hikvision, main stream</td><td><code>/Streaming/Channels/101</code></td></tr>
+  <tr><td>Dahua and many others</td><td><code>/cam/realmonitor?channel=1&amp;subtype=1</code></td></tr>
+</table>
+<div class="callout tip"><b>Smoothest live view</b> Use the camera's <b>sub-stream</b> (for example 960×540 or 1280×720). Sentinel scales video to 960×540 for live view and recording by default, so a 4K main stream only costs extra decoding work.</div>
+<div class="callout note"><b>Credentials are protected</b> Camera passwords are encrypted on the server and never sent back to a dashboard. Paths must not contain passwords or tokens.</div>
+
+<h2 id="cameras-approval">New hostnames and approvals</h2>
+<p>Cameras on your home network (<code>192.168.x.x</code>, <code>10.x.x.x</code>, <code>172.16–31.x.x</code>) are accepted directly. When you add a camera by hostname or public IP, Sentinel shows the resolved address and asks an administrator to approve that host and port first. Approvals are listed under <b>Allowed hosts</b>, where they can be removed. Loopback and link-local addresses are always blocked for safety.</p>
+<figure><img src="images/web-08-targets.jpg"><figcaption>Allowed hosts lists approved camera destinations.</figcaption></figure>
+
+<h2 id="cameras-usb">USB and built-in webcams</h2>
+<p>For a webcam plugged into the <b>server</b>, choose <b>Server USB / built-in webcam</b> and enter its index (<code>0</code> for the first camera). For webcams on <b>other</b> computers, use a webcam agent (Chapter <a href="#devices" class="xref"></a>).</p>
+
+<h1 id="recordings">Recording and playback</h1>
+
+<h2 id="rec-how">How recording works</h2>
+<p>With <b>Record: on</b>, Sentinel records continuously in segments (60 seconds by default). When a segment ends it is compressed in the background into an MP4 file, using the graphics card when available. It then appears in the <b>Recordings</b> library. Live view continues smoothly while this happens.</p>
+<ul>
+  <li>Recordings use the processed resolution (960×540 by default) and contain no audio.</li>
+  <li>Old recordings are deleted automatically after the retention period (7 days by default) or when the storage quota (20 GB by default) is reached.</li>
+  <li>Recording pauses if free disk space falls below the reserve (512 MiB by default).</li>
+</ul>
+
+<h2 id="rec-diagnostics">The Recordings page and diagnostics</h2>
+<p>Administrators see a diagnostics block at the top of the Recordings page. It confirms that FFmpeg is available, shows the <b>recording encoder</b> in use (for example <code>h264_nvenc (GPU)</code> or <code>libx264 (CPU)</code>), free disk space and segment length, and lists every camera's recording state.</p>
+<figure><img src="images/web-05-recordings.jpg"><figcaption>Recording library with diagnostics and per-camera status.</figcaption></figure>
+<ul>
+  <li><b>Finish segment now</b> closes a camera's current segment immediately, so it appears in the library after encoding. It does not interrupt live view.</li>
+  <li><b>Run synthetic recording self-test</b> encodes a short test clip to prove recording works on this computer.</li>
+  <li><b>Delete finalized recordings</b> is a protected maintenance action (see section <a href="#settings-maint" class="xref"></a>).</li>
+</ul>
+
+<h2 id="rec-playback">Playing a recording</h2>
+<p>Scroll to the list below the diagnostics and click <b>▶ Play segment</b>. The video plays in the page player, where you can pause, seek, go full screen or download it from the player menu.</p>
+<figure><img src="images/web-06-playback.jpg"><figcaption>Playing a 20-second Storeroom segment in the browser.</figcaption></figure>
+<p>In the desktop dashboard, open <b>Recordings</b> and double-click a row. The file downloads and plays on the <b>Playback</b> tab with <b>Play</b>, <b>Pause</b> and <b>Stop</b> buttons.</p>
+<figure><img src="images/desktop-03-recordings.jpg"><figcaption>Desktop Recordings tab. Double-click a row to play it.</figcaption></figure>
+
+<h1 id="events">Activity and alerts</h1>
+<p><b>Activity &amp; alerts</b> lists motion and AI detections, newest first. The list refreshes every 5 seconds. Each entry shows the camera, the event type, details such as the changed image area or the detected object, and the time.</p>
+<figure><img src="images/web-07-events.jpg"><figcaption>Motion events from the Driveway camera when a car arrives.</figcaption></figure>
+<h2 id="events-tuning">Tuning motion detection</h2>
+<ul>
+  <li><b>Motion threshold</b> (per camera, default <code>0.025</code>) is the fraction of the picture that must change. Raise it if trees, rain or headlights cause false alerts; lower it to catch small movements.</li>
+  <li><b>Motion cooldown</b> (Settings, default 15 s) prevents repeated alerts for the same movement.</li>
+  <li><b>AI detection</b> recognises people, cars, motorcycles, buses and trucks once the optional AI package and a trusted local model are installed. A graphics card makes it much faster.</li>
+  <li>Activity is kept for 30 days by default (<b>Event retention days</b>).</li>
+</ul>
+<div class="callout note"><b>In-app alerts</b> Alerts are shown in the dashboards. They are not emergency notifications and do not contact anyone.</div>
+<figure><img src="images/desktop-04-events.jpg"><figcaption>The same activity in the desktop dashboard.</figcaption></figure>
+
+<h1 id="devices">Webcam agents (remote PCs)</h1>
+<p>A webcam agent sends the webcam of another Windows or Linux computer to Sentinel. Each device gets its own credential, which can be rotated or revoked at any time. A camera tile appears automatically after the first valid picture arrives. The agent never captures the screen or audio.</p>
+<figure><img src="images/web-09-devices.jpg"><figcaption>Devices / webcam agents page (administrators).</figcaption></figure>
+
+<h2 id="devices-register">Registering a device</h2>
+<ol class="steps">
+  <li>Open <b>Devices / webcam agents</b> and click <b>Register device / issue token</b>.</li>
+  <li>Enter a device name, for example <code>Front gate laptop</code>.</li>
+  <li>The credential is shown <b>once</b>. Click <b>Download device token</b> or copy it, then click <b>Close and clear</b>.</li>
+</ol>
+<figure class="narrow"><img src="images/web-10-device-token.jpg"><figcaption>The one-time device credential (demo value).</figcaption></figure>
+<div class="callout warn"><b>Treat the token like a password</b> Store it only in the agent's <code>device.token</code> file, and restrict that file to its owner on Linux (<code>chmod 600</code>). If a token leaks, click <b>Rotate</b> to issue a new one or <b>Revoke</b> to block the device.</div>
+
+<h2 id="devices-agent">Configuring and running the agent</h2>
+<p>On the remote computer, extract the <b>Sentinel-Webcam-Agent</b> ZIP and copy <code>config.example.json</code> to <code>config.json</code>. Set the backend address and save the token as <code>device.token</code>:</p>
+<pre>{
+  "connection": { "scheme": "https", "host": "192.168.1.20", "port": 8443,
+                  "token_file": "device.token" },
+  "capture":    { "device_index": "auto", "width": 960, "height": 540, "fps": 10 }
+}</pre>
+<table>
+  <tr><th style="width:22%">System</th><th>Check, then start</th></tr>
+  <tr><td>Windows</td><td><code>.\.venv\Scripts\python.exe .\run.py --config .\config.json --check-config</code><br><code>.\scripts\start.ps1 -Config .\config.json</code></td></tr>
+  <tr><td>Linux</td><td><code>.venv/bin/python run.py --config config.json --check-config</code><br><code>sh scripts/start.sh "$PWD/config.json"</code></td></tr>
+</table>
+<p>The agent picks the first working webcam automatically. With a 0.3.0 backend it can send up to 15 frames per second. HTTPS is required unless the agent and backend are on the same computer. Optional start-up with Windows Task Scheduler or Linux systemd is described in <code>agent/README.md</code>.</p>
+
+<h1 id="desktop">The desktop dashboard</h1>
+<p>The desktop dashboard offers the same features in a native window. Live video uses the same smooth streams as the browser.</p>
+<figure><img src="images/desktop-02-live.jpg"><figcaption>Desktop Live overview: 2&nbsp;×&nbsp;2 camera wall with live indicators.</figcaption></figure>
+<h2 id="desktop-layout">Layout</h2>
+<table>
+  <tr><th style="width:28%">Area</th><th>Contents</th></tr>
+  <tr><td>Toolbar</td><td><b>Refresh current tab</b>, <b>Recording diagnostics</b>, <b>Clear current tab data</b> (administrators).</td></tr>
+  <tr><td>Tabs</td><td>Live overview, Recordings, Activity &amp; alerts, Playback. Administrators also see Settings, System logs and Devices.</td></tr>
+  <tr><td>Live overview bar</td><td><b>Add camera</b>, <b>Allowed hosts</b>, <b>Refresh</b>, <b>Sign out</b>.</td></tr>
+  <tr><td>Camera wall</td><td>Four cameras per page. Use <b>‹ Previous grid</b> and <b>Next grid ›</b> for more cameras. Click a picture or its <b>↗</b> button for full view, which has recording, motion, AI and PTZ controls. <b>← Back to grid</b> or <kbd>Esc</kbd> returns to the wall.</td></tr>
+</table>
+<h2 id="desktop-admin">Administration on the desktop</h2>
+<figure><img src="images/desktop-09-add-camera.jpg" class="tall"><figcaption>Desktop Add camera dialog (top part).</figcaption></figure>
+<p>The <b>Settings</b> tab holds all shared settings, plus buttons for allowed hosts, data maintenance, <b>Recording diagnostics / refresh</b>, the recording self-test and <b>Performance / GPU status</b>. <b>Devices</b> offers <b>Register device</b>, <b>Rotate / reactivate</b>, <b>Revoke</b> and <b>Remove device</b>.</p>
+<figure><img src="images/desktop-06-settings.jpg"><figcaption>Desktop Settings tab.</figcaption></figure>
+<figure><img src="images/desktop-10-recording-diagnostics.jpg" class="tall"><figcaption>Recording diagnostics with "Finish segment now" buttons per camera.</figcaption></figure>
+
+<h1 id="perf">Performance and GPU acceleration</h1>
+<p>Sentinel 0.3.0 reads each camera continuously at its own speed, so live video stays current instead of falling behind. When a graphics card is available it is used automatically. If it is not, or if it fails, Sentinel falls back to the CPU without interrupting recording.</p>
+
+<h2 id="perf-what">What is accelerated</h2>
+<table>
+  <tr><th style="width:22%">Task</th><th>Hardware used automatically</th><th style="width:22%">Fallback</th></tr>
+  <tr><td>Video decoding</td><td>Direct3D 11 (Windows), VA-API (Linux Intel/AMD), Intel Quick Sync</td><td>CPU</td></tr>
+  <tr><td>Recording encoder</td><td>NVIDIA NVENC, Intel QSV, AMD AMF, VA-API, Raspberry Pi V4L2. Each is proven with a real test encode before use.</td><td>libx264 (CPU), per segment</td></tr>
+  <tr><td>AI detection</td><td>NVIDIA CUDA or Apple MPS through PyTorch</td><td>CPU</td></tr>
+</table>
+
+<h2 id="perf-settings">Performance settings</h2>
+<p>Open <b>Settings → Advanced settings → Performance and GPU acceleration</b>.</p>
+<figure><img src="images/web-15-settings-performance.jpg"><figcaption>Performance and GPU acceleration settings.</figcaption></figure>
+<table>
+  <tr><th style="width:30%">Setting</th><th style="width:16%">Default</th><th>Advice</th></tr>
+  <tr><td>Live stream max FPS</td><td>15</td><td>1–30. Higher is smoother but uses more CPU and bandwidth. Use 8–10 on a Raspberry Pi or a slow remote link.</td></tr>
+  <tr><td>Max live streams</td><td>32</td><td>Total simultaneous streams for all viewers; extra viewers get still pictures.</td></tr>
+  <tr><td>Hardware decode</td><td>auto</td><td><code>auto</code>, <code>off</code>, <code>d3d11</code>, <code>vaapi</code> or <code>mfx</code>. Applies when a camera reconnects.</td></tr>
+  <tr><td>Hardware encoder</td><td>auto</td><td><code>auto</code>, <code>off</code>, <code>nvenc</code>, <code>qsv</code>, <code>amf</code>, <code>videotoolbox</code>, <code>vaapi</code> or <code>v4l2m2m</code>.</td></tr>
+  <tr><td>AI device</td><td>auto</td><td><code>auto</code>, <code>cpu</code>, <code>cuda</code> or <code>mps</code>. Takes effect after a restart.</td></tr>
+  <tr><td>AI image size</td><td>320</td><td>320 suits CPUs; 640 detects small or distant objects better with a GPU.</td></tr>
+  <tr><td>Low latency capture</td><td>on</td><td>Minimises delay. Turn off if a camera shows grey or smeared frames (after a restart).</td></tr>
+  <tr><td>Preview width / height</td><td>960 / 540</td><td>Processing resolution for live view and recordings.</td></tr>
+  <tr><td>JPEG quality</td><td>75</td><td>30–95. Lower values save bandwidth for remote viewing.</td></tr>
+</table>
+
+<h2 id="perf-status">Checking what is in use</h2>
+<p>Click <b>Check performance / GPU status</b> (browser Settings) or <b>Performance / GPU status</b> (desktop Settings). The report shows the system, video decoding, the recording encoder actually selected, the AI processor, live streams in use and, for every camera, the decoder, source, live and recording frame rates.</p>
+<figure><img src="images/web-16-performance-status.jpg"><figcaption>Performance / GPU status in the browser. This computer has no GPU, so the CPU is used.</figcaption></figure>
+<figure><img src="images/desktop-11-performance.jpg" class="tall"><figcaption>The same report in the desktop dashboard.</figcaption></figure>
+<div class="callout tip"><b>Getting the most from a GPU</b> Install the current graphics driver, and an FFmpeg build that includes your GPU's encoder (for example <code>h264_nvenc</code>). Then confirm in the status report that the encoder shows <i>GPU</i>. On a Raspberry Pi, keep cameras on sub-streams and use 8–10 fps live.</div>
+
+<h1 id="settings">Settings and maintenance</h1>
+<p><b>Settings</b> (administrators) are stored on the backend and shared by both dashboards. Defaults for new cameras do not change existing cameras.</p>
+<figure><img src="images/web-14-settings.jpg"><figcaption>Shared system settings.</figcaption></figure>
+
+<h2 id="settings-main">Main settings</h2>
+<table>
+  <tr><th style="width:32%">Setting</th><th style="width:15%">Default</th><th>Meaning</th></tr>
+  <tr><td>Camera limit</td><td>8</td><td>Maximum number of cameras (up to 64).</td></tr>
+  <tr><td>Recording quota (GB)</td><td>20</td><td>Oldest recordings are removed above this size.</td></tr>
+  <tr><td>Recording retention (days)</td><td>7</td><td>Recordings older than this are removed.</td></tr>
+  <tr><td>New session lifetime (hours)</td><td>8</td><td>Applies to new sign-ins.</td></tr>
+  <tr><td>New-camera defaults</td><td>Motion on</td><td>Initial Recording, Motion and AI switches for newly added cameras.</td></tr>
+  <tr><td>Segment seconds</td><td>60</td><td>Length of each recording file (10–600 s).</td></tr>
+</table>
+<p>Grouped <b>Advanced settings</b> cover camera networks and hosts, recording, motion and AI, logging, and performance. Fields marked <b>RESTART</b> are saved now and take effect when the backend restarts. <b>Active deployment &amp; restart status</b> lists the values in use. Click <b>Save settings</b> to apply, or <b>Reload / discard edits</b> to undo.</p>
+<div class="callout warn"><b>Lower limits delete data</b> Reducing the quota or retention can permanently delete recordings at the next cleanup.</div>
+
+<h2 id="settings-maint">Data maintenance</h2>
+<p>Three separate, irreversible actions are at the bottom of Settings. Each asks you to type a confirmation phrase.</p>
+<table>
+  <tr><th style="width:36%">Button</th><th>Type to confirm</th></tr>
+  <tr><td>Clear application logs</td><td><code>CLEAR LOGS</code></td></tr>
+  <tr><td>Clear activity / alerts</td><td><code>CLEAR ACTIVITY</code></td></tr>
+  <tr><td>Delete finalized recordings</td><td><code>DELETE RECORDINGS</code></td></tr>
+</table>
+<figure><img src="images/web-17-maintenance.jpg"><figcaption>Performance status and Data maintenance in Settings.</figcaption></figure>
+<div class="callout note"><b>Audit history is protected</b> The security audit log is never cleared by these actions. It is kept for 90 days.</div>
+
+<h1 id="security">Sessions, logs and audit</h1>
+<h2 id="security-sessions">Sessions</h2>
+<p><b>Sessions</b> lists where you are signed in, with browser or app, address and times. Sign out a single session, or click <b>Sign out other sessions</b> if a device is lost. Administrators can tick <b>Show sessions for all users</b>.</p>
+<figure><img src="images/web-11-sessions.jpg"><figcaption>Active sessions: browser, phone and desktop app.</figcaption></figure>
+<h2 id="security-logs">System logs</h2>
+<p><b>System logs</b> (administrators) show recent application messages such as camera connections, recordings and errors. Each message has a reference ID. When reporting a problem, include the reference shown in the error message.</p>
+<figure><img src="images/web-12-logs.jpg"><figcaption>System logs.</figcaption></figure>
+<h2 id="security-audit">Audit log</h2>
+<p>The <b>Audit log</b> (administrators) records security-relevant actions: sign-ins, failed sign-ins, settings changes, camera and device changes, and approvals.</p>
+<figure><img src="images/web-13-audit.jpg"><figcaption>Audit log, including a failed sign-in.</figcaption></figure>
+<h2 id="security-best">Security checklist</h2>
+<ul class="checklist">
+  <li>Use a long, unique administrator password, and give family members <b>viewer</b> accounts.</li>
+  <li>Access Sentinel from outside only through a VPN or an HTTPS reverse proxy.</li>
+  <li>Change each camera's default password and keep its firmware updated.</li>
+  <li>Revoke webcam devices you no longer use, and review the Audit log regularly.</li>
+  <li>Back up the data folder (including <code>credentials.key</code>) before upgrades.</li>
+</ul>
+
+<h1 id="trouble">Troubleshooting</h1>
+<table class="trouble">
+  <tr><th style="width:27%">Symptom</th><th style="width:33%">Likely cause</th><th>What to do</th></tr>
+  <tr><td>Tile stays on "Waiting for camera"</td><td>Wrong RTSP link, credentials or network.</td><td>Test the link in VLC. Check the username and password, and use the sub-stream path. Look in System logs.</td></tr>
+  <tr><td>Camera shows "offline"</td><td>Camera unreachable or rebooting.</td><td>Sentinel reconnects automatically every few seconds. Check power, cable and IP address.</td></tr>
+  <tr><td>Live view jerky or delayed</td><td>Busy CPU, high-resolution main stream, slow link.</td><td>Use the sub-stream, lower Live stream max FPS or JPEG quality, and check Performance / GPU status.</td></tr>
+  <tr><td>Grey or smeared frames</td><td>Packet loss with low-latency capture.</td><td>Turn off Low latency capture and restart, or set RTSP transport to TCP.</td></tr>
+  <tr><td>No recordings appear</td><td>Record off, segment not finished, FFmpeg missing.</td><td>Wait one segment length or use Finish segment now. Check Recording diagnostics and run the self-test.</td></tr>
+  <tr><td>Encoder shows CPU on a GPU computer</td><td>Driver or FFmpeg build without a GPU encoder.</td><td>Update the driver, install an FFmpeg build with NVENC, QSV or AMF, and restart.</td></tr>
+  <tr><td>"Origin not permitted" in the browser</td><td>Dashboard address not in Allowed origins.</td><td>Add the exact address (for example <code>https://cctv.example.com</code>) to Allowed origins and restart.</td></tr>
+  <tr><td>Agent exits with an authentication error</td><td>Token wrong, rotated or revoked.</td><td>Issue a new token with <b>Rotate</b> and replace <code>device.token</code>.</td></tr>
+  <tr><td>Signed out unexpectedly</td><td>Session expired or revoked.</td><td>Sign in again. Check Sessions for unknown devices.</td></tr>
+</table>
+
+<h1 id="appendix">Quick reference</h1>
+<h2 id="appendix-pages">Where to find things</h2>
+<table>
+  <tr><th style="width:30%">Task</th><th>Browser</th><th>Desktop</th></tr>
+  <tr><td>Watch cameras</td><td>Live overview</td><td>Live overview tab</td></tr>
+  <tr><td>Add a camera</td><td>＋ Add camera</td><td>Live overview → Add camera</td></tr>
+  <tr><td>Play a recording</td><td>Recordings → ▶ Play segment</td><td>Recordings → double-click → Playback</td></tr>
+  <tr><td>See alerts</td><td>Activity &amp; alerts</td><td>Activity &amp; alerts tab</td></tr>
+  <tr><td>Register a webcam PC</td><td>Devices / webcam agents</td><td>Devices tab</td></tr>
+  <tr><td>Check GPU use</td><td>Settings → Check performance / GPU status</td><td>Settings → Performance / GPU status</td></tr>
+  <tr><td>Recording health</td><td>Recordings → Refresh recording diagnostics</td><td>Toolbar → Recording diagnostics</td></tr>
+  <tr><td>Sign out everywhere else</td><td>Sessions → Sign out other sessions</td><td>Browser Sessions page</td></tr>
+</table>
+<h2 id="appendix-glossary">Glossary</h2>
+<dl>
+  <dt>RTSP</dt><dd>The standard protocol IP cameras use to deliver video.</dd>
+  <dt>Sub-stream / main stream</dt><dd>Most cameras offer a lower-resolution sub-stream (ideal for live view) and a full-resolution main stream.</dd>
+  <dt>FPS</dt><dd>Frames per second; higher is smoother.</dd>
+  <dt>Segment</dt><dd>One recording file covering a fixed period (60 s by default).</dd>
+  <dt>PTZ / ONVIF</dt><dd>Pan-tilt-zoom camera control through the ONVIF standard.</dd>
+  <dt>Encoder / decoder</dt><dd>Software or hardware that compresses (encodes) or unpacks (decodes) video. GPUs do this efficiently.</dd>
+  <dt>Webcam agent</dt><dd>A small program that sends a remote PC's webcam to Sentinel.</dd>
+</dl>
+<p class="end">Sample camera images in this manual are simulated. All dashboards, numbers and messages are real screenshots of Sentinel 0.3.0.</p>

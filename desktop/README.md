@@ -1,11 +1,48 @@
 # Native PyQt6 dashboard
 
-`main.py` composes the window, asynchronous QNetworkAccessManager requests and tab refresh/actions. `live_view.py` owns the four-slot camera wall and full-view presentation. `settings_panel.py` owns validated runtime preferences. `devices_panel.py` owns admin device enrollment/status/rotation/revoke/removal and the one-time credential dialog.
+Launch it with the root helpers, `sentinel-desktop`, or `python -m desktop.main`. Do not run the module files directly. The backend URL is configurable. The dashboard captures no local cameras; agent webcams appear through the same redacted camera/snapshot API as every other camera.
 
-Launch from the root helpers, `sentinel-desktop`, or `python -m desktop.main`. Do not execute package modules as loose files. The backend URL remains configurable; there is no local camera capture in this dashboard. Agent webcams appear through the same redacted camera/snapshot API as other camera types.
+## Modules
 
-Keep GUI work on the Qt thread and network work asynchronous. Preserve the login-dialog lifetime fix: copy required field values before asynchronous callbacks, never dereference deleted widgets. Clear camera/device state on sign-out; callbacks must respect the current session generation. All endpoint privileges are enforced by the backend even if a client UI hides an action.
+| File | Owns |
+|---|---|
+| `main.py` | `Client` main window: sign-in/out, asynchronous `request()`, tab wiring, live-view refresh |
+| `streams.py` | Live video: up to 4 MJPEG streams (`MjpegParser`, `LiveStreams`), snapshot fallback and retry |
+| `network.py` | Request building, timeouts, error text, backend-URL rules (no widgets) |
+| `dialogs.py` | Reusable modal dialogs (login, add camera, hosts, text viewer) and table helpers |
+| `live_view.py` | Four-slot 2×2 camera wall and full view; widgets only, no networking |
+| `camera_tile.py` | Scaled camera canvas and grid tile with its LIVE / UNAVAILABLE / GPU badge |
+| `camera_admin.py` | Admin camera enrollment and destination approvals |
+| `library.py` | Recordings/activity tables and local playback |
+| `maintenance.py` | Admin data clearing, recording diagnostics, self-test and Performance / GPU status |
+| `settings_panel.py` | Admin Settings tab built from the backend's schema |
+| `devices_panel.py` | Admin webcam-agent devices: register, rotate, revoke, remove, one-time token dialog |
+| `theme.py` | Application style sheet |
 
-Device credentials are displayed only after enrollment/rotation. The read-only field is cleared before the dialog is deleted. Never put them in QSettings, crash reports, command-line arguments or HTTP URLs. Deleting a device keeps finalized recordings; make that distinction clear in confirmation dialogs.
+Panels receive the `Client` and call `client.request(path, method, body, done)`. They never create their own network objects.
 
-Linux offscreen tests are not Windows desktop, camera-driver or video-playback qualification. Run real target-OS acceptance with valid HTTPS, session expiry, revoked devices, grid/full-view transitions, actual camera recordings and stop/start behavior. See [client installation](../docs/guides/AUTOMATED_SETUP.md) and [agent deployment](../agent/README.md).
+## Rules
+
+- Keep GUI work on the Qt thread and all network work asynchronous.
+- Replies are matched against `Client.generation`. Anything that arrives after sign-out is dropped.
+- Copy field values out of a dialog before it closes. Never touch deleted widgets in callbacks (this was the 0.1.2 login fix).
+- Clear camera and device state on sign-out.
+- The backend enforces all permissions even when the UI hides an action.
+- Device credentials are shown only after registration or rotation. The read-only field is cleared before its dialog is deleted. Never put them in QSettings, crash reports, command-line arguments or URLs.
+- Deleting a device keeps its finalized recordings; say so in confirmation dialogs.
+
+## Checks
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m pytest -q tests/desktop
+QA_URL=... QA_USER=... QA_PASSWORD=... QT_QPA_PLATFORM=offscreen python scripts/qa/qt_smoke.py
+```
+
+Linux offscreen tests do not qualify a Windows desktop, camera drivers or video playback. On the target OS, test with:
+- Valid HTTPS.
+- Session expiry and revoked devices.
+- Grid/full-view transitions.
+- Real recordings.
+- Stop/start behaviour.
+
+See [client installation](../docs/guides/AUTOMATED_SETUP.md) and [agent deployment](../agent/README.md).

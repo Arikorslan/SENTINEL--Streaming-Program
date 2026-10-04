@@ -1,0 +1,107 @@
+qt.multimedia.symbolsresolver: Couldn't load pipewire-0.3 library
+qt.multimedia.symbolsresolver: Couldn't resolve pipewire-0.3 symbols
+........................................................................ [ 28%]
+........................................................................ [ 56%]
+........................................................................ [ 84%]
+........................................                                 [100%]
+=============================== warnings summary ===============================
+../../../usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/server/test_settings.py::test_admin_save_persist_and_defaults
+  /usr/local/lib/python3.13/site-packages/fastapi/dependencies/models.py:223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96dd7032e0>
+    def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/server/test_settings.py::test_admin_save_persist_and_defaults
+  /usr/local/lib/python3.13/site-packages/fastapi/dependencies/models.py:223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96d9d1a020>
+    def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/server/test_settings.py::test_admin_save_persist_and_defaults
+  /usr/local/lib/python3.13/site-packages/fastapi/dependencies/models.py:223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96d9d19a80>
+    def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/server/test_settings.py::test_admin_save_persist_and_defaults
+  /usr/local/lib/python3.13/site-packages/fastapi/dependencies/models.py:223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96d9d194e0>
+    def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/server/test_settings.py::test_admin_save_persist_and_defaults
+  /usr/local/lib/python3.13/site-packages/fastapi/dependencies/models.py:223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96d9d196c0>
+    def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/server/test_settings.py::test_admin_save_persist_and_defaults
+  /usr/local/lib/python3.13/site-packages/fastapi/dependencies/models.py:223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96d9d189a0>
+    def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/server/test_settings.py::test_admin_save_persist_and_defaults
+  /usr/local/lib/python3.13/site-packages/fastapi/dependencies/models.py:223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96d9d18400>
+    def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.14-final-0 _______________
+
+Name                          Stmts   Miss  Cover   Missing
+-----------------------------------------------------------
+agent/__main__.py                 5      5     0%   1-7
+agent/capture.py                149     34    77%   94, 104-138, 187-189, 208-209
+agent/config.py                 138     12    91%   93, 96, 98, 117-118, 122, 131, 142, 152, 171, 175, 212
+agent/main.py                   103     33    68%   23-33, 60-61, 70, 109-138, 142-143
+agent/run.py                      8      8     0%   3-12
+agent/transport.py               32      4    88%   40-41, 61, 67
+desktop/camera_admin.py          75     32    57%   41, 49, 69, 73-74, 98-121, 129-150
+desktop/camera_tile.py          114      4    96%   65-73
+desktop/devices_panel.py         98     57    42%   70-72, 77-92, 95-96, 99-124, 127-135, 138-151, 158, 166, 172
+desktop/dialogs.py              174     73    58%   50-52, 60-63, 68-74, 185, 199-214, 219-262, 272-285
+desktop/library.py               54     13    76%   20, 38, 53, 92-93, 96-101, 104-105
+desktop/live_view.py            200      3    98%   187, 198, 227
+desktop/main.py                 320    110    66%   166, 168, 180-181, 193-221, 224-228, 239-240, 275-281, 286, 294-304, 319, 329-333, 346, 353-363, 371-389, 393-394, 404, 407, 409-412, 423-432, 449, 452, 458, 461, 464, 467-468, 472-477, 481
+desktop/maintenance.py           71     47    34%   31, 43-51, 56-76, 79-82, 94-105, 108-115, 128-151
+desktop/network.py               52     19    63%   31, 34-38, 57-68, 79-80, 82, 84
+desktop/settings_panel.py       182      5    97%   106, 108, 118, 209, 262
+desktop/streams.py              119      4    97%   105, 118, 131, 135
+server/acceleration.py          159     14    91%   57, 183-184, 245, 249, 256-258, 271-272, 293-294, 328-329
+server/agents/frames.py          93     15    84%   34-35, 55, 59, 63, 66, 68, 70, 100, 103, 106, 113, 117-118, 120
+server/agents/repository.py      34      2    94%   19, 32
+server/agents/worker.py          81     16    80%   29-37, 69, 72-75, 84-85
+server/api/agents.py            165     18    89%   63-64, 78, 86, 98, 102, 114, 117-120, 127, 155, 168, 214-215, 229, 235
+server/api/auth.py               67      2    97%   22, 28
+server/api/cameras.py           102     21    79%   70, 94-95, 112-113, 138-158
+server/api/library.py            33      2    94%   34, 37
+server/api/maintenance.py        74      8    89%   32, 74, 114, 134-135, 138-140
+server/api/network.py            42      4    90%   18, 21-22, 74
+server/api/stream.py             83      1    99%   103
+server/api/web.py                24      1    96%   45
+server/capture.py                86      3    97%   64, 87-88
+server/cli.py                    22     22     0%   1-34
+server/config.py                 18      1    94%   24
+server/encoder.py               100     14    86%   55-57, 72, 77-78, 83, 139-140, 145-151, 156-157
+server/engine.py                410    100    76%   45, 192, 220, 222-223, 238-244, 253-257, 272-273, 285-290, 302-303, 313, 316, 354, 381-390, 429, 455, 458-461, 468-470, 474-475, 479, 494-513, 528-549, 552-557, 560-570, 573-581
+server/logging_setup.py          65      4    94%   52, 58, 64-65
+server/middleware.py             52      3    94%   62-65
+server/models.py                 75      3    96%   39, 43, 65
+server/ptz.py                    33     33     0%   3-64
+server/recording_tools.py       108     26    76%   23, 57-58, 67, 80-81, 84-85, 89-100, 111-114, 195, 212-213, 235-236
+server/security.py               54      2    96%   25-26
+server/settings.py              188      5    97%   257-261
+server/target_policy.py          78      8    90%   42, 48-49, 86, 122-123, 127, 138
+-----------------------------------------------------------
+TOTAL                          4316    791    82%
+
+12 files skipped due to complete coverage.
+Required test coverage of 80.0% reached. Total coverage: 81.67%
+256 passed, 8 warnings in 55.39s

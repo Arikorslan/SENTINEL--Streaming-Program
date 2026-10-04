@@ -1,0 +1,27 @@
+# Real Chromium (Playwright 1.63.0) + Qt offscreen against an isolated loopback backend, 2026-10-04T14:04:09Z
+## scripts/qa/session_browser_qa.py
+PASS: iframe/cookies removed; login, periodic refresh, reload persistence, session inventory, revoke others, system logs, revoke current, logout and storage clearing; no JS exceptions
+exit=0
+## scripts/qa/devices_browser_qa.py
+PASS: device register/token clear/heartbeat/rotate/revoke/remove/logout; zero JS exceptions
+exit=0
+## scripts/qa/browser_qa.py
+PASS: login, camera enrollment/removal, four tabs, mobile overflow, logout; zero JS exceptions
+exit=0
+## scripts/qa/settings_browser_qa.py
+Settings browser QA passed: load, cancel, save unchanged, reload, host cancel, add-camera defaults; no JS errors.
+exit=0
+## scripts/qa/qt_smoke.py
+qt.multimedia.ffmpeg: Using Qt multimedia with FFmpeg version 7.1.5 LGPL version 2.1 or later
+PulseAudioService: pa_context_connect() failed
+PASS: Qt window, seven tabs, asynchronous authenticated HTTP response
+exit=0
+(Qt pipewire/VA-API library warnings from the sandbox omitted; no GPU or audio stack present.)
+## scripts/qa/live_browser_qa.py (demo backend, 4 RTSP cameras, 2026-10-04)
+PASS: 4/4 tiles render live frames [960, 960, 960, 960]
+PASS: live view restarts after sign-out and sign-in
+PASS: no JavaScript or CSP errors
+Regression proof: with the pre-fix live.js condition restored, the script fails: AssertionError: tiles without frames after 15000 ms: [0, 0, 0, 0]
+## scripts/qa/streaming_qa.py (direct reference, then Sentinel stream) — measured earlier on 2026-10-04; server streaming code unchanged since
+{"distinct_fps": 26.35, "max_freeze_s": 0.05, "frames": 527, "delay_median_s": -0.41, "delay_p95_s": -0.3, "drift_s": -0.0, "mode": "direct", "seconds": 20.0}
+{"distinct_fps": 12.2, "max_freeze_s": 0.17, "frames": 549, "delay_median_s": -0.38, "delay_p95_s": -0.36, "drift_s": -0.0, "server_cpu_percent": 26.6, "mode": "stream", "seconds": 45.0, "recordings_finalized": 4}

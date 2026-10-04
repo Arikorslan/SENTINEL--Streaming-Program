@@ -1,11 +1,35 @@
 # Sentinel CCTV
 ### Private camera operations · web + native PyQt6
 
-**Version 0.2.0 — modular backend + independent Windows/Linux webcam agent.**
+**Version 0.3.0: smooth real-time live view, automatic GPU acceleration, a code-quality pass, and a PDF user manual.**
 
 **Developed by Ariko & Arena**
 
-Start with the [documentation map](docs/README.md), [project structure / upgrade guide](docs/maintenance/PROJECT_STRUCTURE.md), and [standalone agent setup](agent/README.md). Existing root launchers and data paths remain supported. Back up data and stop the backend before upgrading; use a fresh source folder and preserve your data key.
+New users: start with the **[PDF user manual](docs/manual/Sentinel-CCTV-User-Manual-0.3.0.pdf)**. Then see the [documentation map](docs/README.md), [project structure / upgrade guide](docs/maintenance/PROJECT_STRUCTURE.md), and [standalone agent setup](agent/README.md). Existing root launchers and data paths remain supported. Back up data and stop the backend before upgrading; use a fresh source folder and preserve your data key.
+
+### New in 0.3.0
+- **Live view is real-time and smooth.** Each camera is read continuously at its own speed, so pictures no longer fall behind. Measured on the same camera: delay dropped from about 12 s to about 0.03 s, with no decoder errors. Tiles receive a continuous MJPEG stream at up to 15 fps by default (configurable 1–30) instead of about 4 polled snapshots per second. Browsers and the desktop fall back to snapshots automatically. See [Performance and GPU](docs/guides/PERFORMANCE.md).
+- **Automatic GPU acceleration with safe CPU fallback.** Covers Direct3D 11 / VA-API / Quick Sync video decoding, NVENC / QSV / AMF / VA-API / Raspberry Pi V4L2 recording encoders (verified by a real test encode, with per-segment fallback to libx264) and CUDA for AI. New **Settings → Performance and GPU acceleration** controls and a **Performance / GPU status** report are in both dashboards. GPU-decoded cameras are marked on their tiles.
+- **Recording no longer freezes live view.** Segments are encoded in the background, and "Finish segment now" no longer restarts the camera.
+- **Webcam agents** may send up to 15 fps (needs backend 0.3.0; older agents and backends keep working at up to 10 fps).
+- **Code quality:**
+  - monotonic clocks for all timing;
+  - no runtime `assert`s;
+  - diagnostics recognise LGPL FFmpeg builds that have only GPU encoders;
+  - quieter agent logs;
+  - smaller functions (no complexity grade D; every file maintainability grade A);
+  - 256 tests on Python 3.11 and 3.13, with the coverage floor raised to 80%.
+- **Fixes found while photographing the apps for the manual:** browser live tiles could stay on "Waiting for camera"; Add-camera forms offered the old FPS range; the desktop tab label "Activity & alerts" showed a stray underscore; desktop dialogs were too narrow; two inline styles were blocked by the Content Security Policy; the browser Recordings view did not show the encoder. A new real-browser release check (`scripts/qa/live_browser_qa.py`) confirms video appears in every tile.
+- **[PDF user manual](docs/manual/Sentinel-CCTV-User-Manual-0.3.0.pdf)** with screenshots of the current app.
+- No data migration. Settings gain new fields with safe defaults, and the device protocol is unchanged. See the [upgrade notes](docs/maintenance/PROJECT_STRUCTURE.md#upgrading-021--030).
+
+### New in 0.2.1 (maintenance)
+- Browser code rewritten as 8 small, documented modules in `server/web/js/` (previously two files with lines up to 1,695 characters). The desktop client is split into focused panel modules.
+- The three most complex functions (RTSP parsing, agent config loading, JPEG dimension parsing) were broken up. No function remains at complexity grade D or worse.
+- Type hints throughout (mypy clean), narrower exceptions, consistent formatting (black, ruff, eslint, prettier), and a 75% coverage floor, all enforced in CI on Python 3.11 and 3.13.
+- Tests reorganised into `tests/server`, `tests/desktop` and `tests/agent` (195 passing). Real-browser and Qt release checks live in `scripts/qa/`.
+- The browser footer now shows the real version, taken from `server/__init__.py`.
+- Upgrading from 0.2.0 needs no data migration or agent reinstall; see the [upgrade notes](docs/maintenance/PROJECT_STRUCTURE.md).
 
 ### New in 0.2.0
 - Focused API routers; separate HTML/CSS/JavaScript source assets; component-local maintenance READMEs.
@@ -14,11 +38,11 @@ Start with the [documentation map](docs/README.md), [project structure / upgrade
 - Admin Devices management in both browser and PyQt; pushed feeds use existing live view, motion/AI and recording controls.
 - Explicit manual launch plus optional Windows Task Scheduler / Linux systemd instructions. Setup alone does not start capture.
 
-Use only on owner-authorized devices with their users’ knowledge. See [current verification and limitations](docs/maintenance/VERIFICATION-0.2.0.md); this remains a reference platform, not a commercially certified NVR.
+Use only on owner-authorized devices with their users’ knowledge. See [current verification and limitations](docs/maintenance/VERIFICATION-0.3.0.md); this remains a reference platform, not a commercially certified NVR.
 
 A shared Python backend for mixed RTSP IP cameras and server-attached USB webcams, with a dark browser dashboard and a native PyQt6 client. There are no demo camera feeds, default passwords, cloud accounts, or required third-party web assets.
 
-> **Read before commercial use:** this delivery implements a useful foundation, not every capability of an enterprise VMS. PTZ/AI adapters require optional dependencies and real-device acceptance testing. The current decoded recording pipeline can have gaps and does not preserve original quality, audio, or accurate variable-rate timing. Do not use it as your sole security or evidentiary recorder. See [readiness and test report](docs/maintenance/VERIFICATION-0.2.0.md) and [commercial licensing](docs/reference/COMMERCIAL.md).
+> **Read before commercial use:** this delivery implements a useful foundation, not every capability of an enterprise VMS. PTZ/AI adapters require optional dependencies and real-device acceptance testing. The current decoded recording pipeline can have gaps and does not preserve original quality, audio, or accurate variable-rate timing. Do not use it as your sole security or evidentiary recorder. See [readiness and test report](docs/maintenance/VERIFICATION-0.3.0.md) and [commercial licensing](docs/reference/COMMERCIAL.md).
 
 ## Login/session update (0.1.1)
 
@@ -38,9 +62,10 @@ The native client now displays **four equal slots in a 2×2 grid**. Empty slots 
 - IP camera enrollment by IP + port + RTSP path, with optional username/password.
 - Hikvision substream path prefilled; arbitrary validated paths for other RTSP models.
 - Server-connected USB/built-in camera capture by device index.
-- Authenticated live JPEG previews in web and Qt; reconnect attempts for offline cameras.
+- Authenticated real-time live view (MJPEG streams with snapshot fallback) in web and Qt; reconnect attempts for offline cameras.
+- Automatic GPU decoding, GPU recording encoders and CUDA AI where available, with CPU fallback.
 - Optional ONVIF pan/tilt/zoom with bounded movement and stop commands.
-- Continuous approximately 60-second segments, FFmpeg H.264 finalization, playback and HTTP range requests.
+- Continuous approximately 60-second segments, background FFmpeg H.264 finalization (GPU or CPU), playback and HTTP range requests.
 - Frame-difference motion events; optional local YOLO person/car/motorcycle/bus/truck inference.
 - Recording/motion/AI switches, camera deletion, status indicators, event history.
 - Admin/operator/viewer roles; Argon2 password hashes; encrypted camera configuration.
@@ -130,48 +155,58 @@ See [deployment](docs/guides/DEPLOYMENT.md) for TLS, Linux services, Docker and 
 
 | Guide | Contents |
 |---|---|
+| [PDF user manual](docs/manual/Sentinel-CCTV-User-Manual-0.3.0.pdf) | Illustrated step-by-step guide for operators and administrators |
 | [User guide](docs/guides/USER_GUIDE.md) | Camera setup, Hikvision, USB, controls, recording and troubleshooting |
+| [Performance and GPU](docs/guides/PERFORMANCE.md) | Live-view smoothness, GPU acceleration per platform, tuning, measurements |
 | [Architecture & API](docs/reference/ARCHITECTURE.md) | Modules, data flow, API contract, extension points |
 | [Deployment](docs/guides/DEPLOYMENT.md) | Environment variables, VPN/TLS, Windows/Linux/Pi, Docker |
 | [Security](docs/reference/SECURITY.md) | Threat model, implemented safeguards, remaining risks |
 | [Maintenance](docs/maintenance/MAINTENANCE.md) | Backup/restore, upgrades, monitoring, incident response |
-| [Readiness & tests](docs/maintenance/VERIFICATION-0.2.0.md) | What was actually verified and what was not |
+| [Readiness & tests](docs/maintenance/VERIFICATION-0.3.0.md) | What was actually verified and what was not |
 | [Commercial considerations](docs/reference/COMMERCIAL.md) | PyQt6, AI model, codec licensing and release gates |
 
 ## Project layout
 
 ```text
 server/
+  __init__.py     version (single source)
   app.py          composition root and lifecycle
   api/            focused auth/camera/library/settings/device routers
   agents/         scoped push credentials, JPEG validation, source adapter
-  web/            separate bundled HTML/CSS/JS source assets
+  web/            index.html, app.css and js/ (9 browser modules)
   config.py       environment-backed settings
   models.py       typed validation and camera-network restriction
+  rtsp.py         RTSP URL parsing helpers
   security.py     password hashing, encryption, sessions, audit
   store.py        SQLite schema and transaction context
-  engine.py       capture, JPEG, motion/AI, recording, retention
+  engine.py       camera workers: live frames, motion/AI, recording, retention
+  capture.py      continuous frame grabber (always the newest frame)
+  acceleration.py GPU decode/encode/AI detection with CPU fallback
+  encoder.py      background segment encoding queue
   ptz.py          optional ONVIF bounded-move adapter
   cli.py          initialize/create/reset a user locally
-desktop/          native asynchronous Qt shell/live/settings/devices
+desktop/          native asynchronous Qt client, one module per panel
 agent/            independent headless webcam client, config and startup
-tests/            API/security/media regression tests
+tests/            server/, desktop/, agent/ suites and browser VM tests
 deploy/           Dockerfile, systemd example, Caddy example
-scripts/          backup and browser QA utilities
-docs/             operation, security, test and release guides
-pyproject.toml    dependencies and console entrypoints
+scripts/          launcher/backup tooling; qa/ real-browser and Qt checks
+docs/             PDF manual, guides, reference, maintenance and current reports
+pyproject.toml    dependencies, entry points, ruff/black/mypy/coverage config
+package.json      development-only eslint/prettier tooling (Node is not needed to run Sentinel)
 requirements.lock Linux/Python 3.13 backend resolution
 ```
 
 ## Run checks
 
 ```bash
-python -m pip install -e '.[test]'
-python -m pytest -q
-python -m compileall -q server desktop agent tests
-python -m pip install pip-audit
-python -m pip_audit -r requirements.lock
+python -m pip install -e ".[dev,desktop]"
+black --check server desktop agent tests scripts && ruff check server desktop agent tests scripts && mypy
+QT_QPA_PLATFORM=offscreen python -m pytest -q -rs --cov
+npm ci && npm run lint && npm test          # browser JavaScript (development only)
+python -m pip install pip-audit && python -m pip_audit -r requirements.lock
 ```
+
+See [code quality](docs/maintenance/CODE_QUALITY.md) for the conventions these checks enforce.
 
 The media integration test is skipped if FFmpeg is unavailable. A passing mocked API test is **not** proof of camera compatibility. Do not collect footage you are not authorized to access; apply local privacy, consent, retention and data-protection requirements.
 

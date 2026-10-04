@@ -34,9 +34,11 @@ A Pi CSI ribbon camera using libcamera is not automatically a USB webcam. Config
 
 The PyQt6 client uses a fixed 2×2 wall with four slots per page. Click a populated tile to expand it, then select **Back to grid** or press **Escape**. More than four enrolled cameras use Previous/Next grid buttons; empty or unavailable feeds explicitly show **Unavailable**. Full-view controls include the existing recording/motion/AI switches and optional PTZ controls, subject to your role.
 
-The browser requests authenticated JPEG snapshots up to four times per second per visible camera. The desktop uses approximately three requests per second. A single backend worker per camera shares decoded frames across clients. Double-click a web feed for fullscreen where the browser permits it. Offline frames older than 10 seconds are no longer returned. The capture worker retries after approximately five seconds following a failed connection.
+Since 0.3.0, each visible tile receives a continuous authenticated **MJPEG stream**: up to 15 frames per second by default (Settings → *Live stream max FPS*, 1–30), shown within a fraction of a second of the camera. Each browser tab and the desktop app stream up to four cameras at once and show the others by snapshots, about 2–3 per second. A feed that stops updating for 5 s is marked unavailable and reconnects automatically. A single backend worker per camera shares decoded frames across all viewers. Double-click a web feed for fullscreen where the browser permits it. Offline frames older than 10 seconds are never shown. The capture worker retries about five seconds after a failed connection.
 
-This is a **JPEG preview implementation**, not WebRTC/HLS/MJPEG streaming. There is no live audio, two-way talk, synchronized wall, instant replay or browser hardware decode. Bandwidth grows with cameras and viewers. Only the live tab polls frames. Use substreams and small camera counts first.
+Tiles show the delivered frame rate, plus **GPU** when the camera is decoded by the graphics card. For smoothness, GPU acceleration, Raspberry Pi tuning and troubleshooting, see [Performance and GPU](PERFORMANCE.md).
+
+Live view is video only: there is no live audio, two-way talk, synchronized wall or instant replay. Bandwidth grows with cameras, viewers and frame rate. Only the Live tab streams. On slow links, lower the live FPS and JPEG quality or use camera sub-streams.
 
 ## 5. PTZ
 
@@ -48,9 +50,9 @@ Fixed-lens cameras cannot acquire PTZ capabilities from software. Digital crop/z
 
 ## 6. Recording and playback
 
-Enable **Record** per camera. FFmpeg with the `libx264` encoder must be on the service's PATH. Segments are created in `SENTINEL_DATA/media`, finalized as H.264 MP4 with faststart, then listed for playback. A segment appears only after finalization; wait roughly one minute. Files already finalized support byte-range playback.
+Enable **Record** per camera. FFmpeg must be on the service's PATH (or set in Settings). It needs either `libx264` or a working GPU H.264 encoder; Sentinel tests GPU encoders automatically and falls back to `libx264`. Segments are created in `SENTINEL_DATA/media`, finalized as H.264 MP4 with faststart, then listed for playback. A segment appears only after finalization; wait roughly one minute. Files already finalized support byte-range playback.
 
-Capture is reduced to at most 960×540 and encoded at the configured target FPS (default 8). A frame-difference pipeline and video writer share the worker. Slow reads, AI inference and encoding can reduce actual frame rate. Finalization blocks this worker and can introduce gaps. Fixed-rate output can have duration/timestamp drift under load. There is no original bitstream preservation, audio, pre-event buffer, event-only mode or forensic integrity signing.
+Capture is reduced to at most 960×540 (configurable) and recorded at the camera's configured FPS (default 12 for new cameras). Frames are paced against the clock, so slow moments repeat the previous frame instead of shortening the video. Since 0.3.0, segments are encoded in the background (GPU when available), so encoding no longer freezes live view or leaves gaps. **Finish segment now** (Recording diagnostics) closes the current segment immediately without interrupting live view. Fixed-rate output can have duration/timestamp drift under load. There is no original bitstream preservation, audio, pre-event buffer, event-only mode or forensic integrity signing.
 
 The latest 500 segments are listed. There is no calendar search/pagination UI. The browser plays from an authenticated URL; Qt downloads the selected segment into a temporary private directory for native playback. Those downloads are retained until normal application exit; an application/OS crash can leave temporary copies. Protect the desktop disk and purge crash leftovers according to policy.
 

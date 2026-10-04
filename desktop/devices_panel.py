@@ -1,39 +1,48 @@
 """Administrator device provisioning; credentials are shown once, never cached."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
+    QDialog,
+    QDialogButtonBox,
     QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
-    QInputDialog,
-    QMessageBox,
-    QDialog,
-    QPlainTextEdit,
-    QLabel,
-    QDialogButtonBox,
+    QVBoxLayout,
+    QWidget,
 )
-from PyQt6.QtCore import Qt
+
+if TYPE_CHECKING:
+    from .main import Client
 
 
 class DevicesPanel(QWidget):
-    def __init__(self, client):
+    def __init__(self, client: Client) -> None:
         super().__init__()
         self.client = client
-        self.rows = []
-        self.token_dialog = None
-        self.token_field = None
+        self.rows: list[dict[str, Any]] = []
+        self.token_dialog: QDialog | None = None
+        self.token_field: QPlainTextEdit | None = None
         layout = QVBoxLayout(self)
         hint = QLabel(
-            "Authorized devices push webcam frames over HTTPS. No webcam = status only. Install/run with the owner’s knowledge; running the agent automatically captures its first available configured webcam."
+            "Authorized devices push webcam frames over HTTPS. No webcam = status only. Install/run"
+            " with the owner’s knowledge; running the agent automatically captures its first"
+            " available configured webcam."
         )
         hint.setWordWrap(True)
         layout.addWidget(hint)
         bar = QHBoxLayout()
         layout.addLayout(bar)
         for label, handler in [
-            ("Register device", self.create),
+            ("Register device", self.register_device),
             ("Refresh devices", self.load),
             ("Rotate / reactivate", self.rotate),
             ("Revoke", self.revoke),
@@ -50,45 +59,43 @@ class DevicesPanel(QWidget):
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         layout.addWidget(self.table)
         self.result = QLabel(
-            "Only administrators can provision devices. Tokens are device-scoped, not admin passwords."
+            "Only administrators can provision devices. Tokens are device-scoped, not admin"
+            " passwords."
         )
         self.result.setWordWrap(True)
         layout.addWidget(self.result)
 
-    def clear(self):
+    def clear(self) -> None:
         if self.token_dialog is not None:
-            self.token_field.clear()
+            if self.token_field is not None:
+                self.token_field.clear()
             self.token_dialog.reject()
         self.rows = []
         self.table.setRowCount(0)
 
-    def load(self):
+    def load(self) -> None:
         if self.client.role != "admin" or not self.client.token:
             return
 
-        def done(rows):
+        def done(rows: list[dict[str, Any]]) -> None:
             if rows is None:
                 return
             self.rows = rows
             self.table.setRowCount(len(rows))
             for i, row in enumerate(rows):
-                for j, key in enumerate(
-                    ("name", "connection", "status", "camera_index", "id")
-                ):
-                    item = QTableWidgetItem(
-                        str(row[key] if row[key] is not None else "none")
-                    )
+                for j, key in enumerate(("name", "connection", "status", "camera_index", "id")):
+                    item = QTableWidgetItem(str(row[key] if row[key] is not None else "none"))
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     self.table.setItem(i, j, item)
             self.table.resizeColumnsToContents()
 
         self.client.request("/devices", done=done)
 
-    def selected(self):
+    def selected(self) -> dict[str, Any] | None:
         n = self.table.currentRow()
         return self.rows[n] if 0 <= n < len(self.rows) else None
 
-    def show_token(self, result):
+    def show_token(self, result: dict[str, Any] | None) -> None:
         if result is None:
             return
         dialog = QDialog(self)
@@ -96,7 +103,8 @@ class DevicesPanel(QWidget):
         dialog.resize(680, 310)
         layout = QVBoxLayout(dialog)
         label = QLabel(
-            "Save this token as device.token on the authorized device. It will not be shown again. Protect the file: chmod 600 on Linux; restrictive NTFS permissions on Windows."
+            "Save this token as device.token on the authorized device. It will not be shown again."
+            " Protect the file: chmod 600 on Linux; restrictive NTFS permissions on Windows."
         )
         label.setWordWrap(True)
         layout.addWidget(label)
@@ -115,7 +123,7 @@ class DevicesPanel(QWidget):
             dialog.deleteLater()
         self.load()
 
-    def create(self):
+    def register_device(self) -> None:
         if self.client.role != "admin":
             return
         name, ok = QInputDialog.getText(
@@ -124,11 +132,9 @@ class DevicesPanel(QWidget):
             "Device name (agent auto-captures a webcam when intentionally run):",
         )
         if ok and name.strip():
-            self.client.request(
-                "/devices", "POST", {"name": name.strip()}, self.show_token
-            )
+            self.client.request("/devices", "POST", {"name": name.strip()}, self.show_token)
 
-    def action(self, verb, message, method="POST", token=False):
+    def action(self, verb: str, message: str, method: str = "POST", token: bool = False) -> None:
         row = self.selected()
         if not row or self.client.role != "admin":
             return
@@ -148,20 +154,21 @@ class DevicesPanel(QWidget):
             done=self.show_token if token else lambda r: self.load() if r else None,
         )
 
-    def rotate(self):
+    def rotate(self) -> None:
         self.action(
             "rotate",
-            "Replace token and reactivate this device? Update its token file and restart the agent.",
+            "Replace token and reactivate this device? Update its token file and restart the"
+            " agent.",
             token=True,
         )
 
-    def revoke(self):
+    def revoke(self) -> None:
         self.action(
             "revoke",
             "Reject further uploads from this device? Camera enrollment/recordings are retained.",
         )
 
-    def remove(self):
+    def remove(self) -> None:
         self.action(
             "",
             "Remove device and camera enrollment? Recordings are retained.",

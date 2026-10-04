@@ -1,13 +1,16 @@
 import json
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Response
+
 from .. import config, security, settings
-from ..models import CameraInput, PTZ, authorize_camera
-from ..target_policy import ApprovalRequired
-from ..store import db
 from ..engine import load_config
+from ..logging_setup import event
+from ..models import PTZ, CameraInput, authorize_camera
 from ..runtime import engine, mutation_lock, ptz_lock
-from .dependencies import user, admin, operator, get_camera
+from ..store import db
+from ..target_policy import ApprovalRequired
+from .dependencies import admin, get_camera, operator, user
 
 router = APIRouter()
 
@@ -32,6 +35,8 @@ def cameras(who=Depends(user)):
             status=worker.status if worker else "stopped",
             recording_status=worker.recording_status if worker else "off",
             ai_status=worker.ai_status if worker else "unavailable",
+            decoder=getattr(worker, "decoder", "cpu"),
+            live_fps=round(getattr(worker, "output_fps", 0.0)),
         )
         result.append(public)
     return result
@@ -61,10 +66,7 @@ def create_camera(data: CameraInput, who=Depends(admin)):
         raise HTTPException(422, str(exc)) from None
     with mutation_lock:
         with db() as c:
-            if (
-                c.execute("SELECT count(*) FROM cameras").fetchone()[0]
-                >= config.MAX_CAMERAS
-            ):
+            if c.execute("SELECT count(*) FROM cameras").fetchone()[0] >= config.MAX_CAMERAS:
                 raise HTTPException(409, "Configured camera limit reached")
             camera_id = uuid.uuid4().hex
             c.execute(
@@ -83,16 +85,14 @@ def features(camera_id: str, data: dict, who=Depends(operator)):
         or set(data) - {"recording", "motion", "ai"}
         or any(type(v) is not bool for v in data.values())
     ):
-        raise HTTPException(
-            422, "Only boolean recording, motion, ai settings are permitted"
-        )
+        raise HTTPException(422, "Only boolean recording, motion, ai settings are permitted")
     with mutation_lock:
         settings = get_camera(camera_id)
         settings.update(data)
         try:
             engine.stop_one(camera_id)
         except RuntimeError:
-            raise HTTPException(503, "Capture did not stop; restart backend")
+            raise HTTPException(503, "Capture did not stop; restart backend") from None
         with db() as c:
             c.execute(
                 "UPDATE cameras SET config=? WHERE id=?",
@@ -110,7 +110,7 @@ def delete_camera(camera_id: str, who=Depends(admin)):
         try:
             engine.stop_one(camera_id)
         except RuntimeError:
-            raise HTTPException(503, "Capture did not stop; restart backend")
+            raise HTTPException(503, "Capture did not stop; restart backend") from None
         with db() as c:
             c.execute(
                 "UPDATE devices SET enabled=0,status='revoked' WHERE camera_id=?",
@@ -126,11 +126,10 @@ def snapshot(camera_id: str, who=Depends(user)):
     worker = engine.workers.get(camera_id)
     if not worker:
         raise HTTPException(404, "Camera not found")
+    worker.mark_viewed()
     frame = worker.snapshot()
     if frame is None:
-        raise HTTPException(
-            503, "No recent frame; check camera IP, credentials and RTSP path"
-        )
+        raise HTTPException(503, "No recent frame; check camera IP, credentials and RTSP path")
     return Response(frame, media_type="image/jpeg")
 
 
@@ -147,12 +146,13 @@ def ptz(camera_id: str, data: PTZ, who=Depends(operator)):
         move(settings, data)
         security.audit(who["username"], "ptz", camera_id)
     except ImportError:
-        raise HTTPException(501, "Install the ptz optional dependency")
-    except Exception:
+        raise HTTPException(501, "Install the ptz optional dependency") from None
+    except Exception as exc:  # noqa: BLE001 - camera/ONVIF library errors vary widely
+        event("ptz_failed", camera_id=camera_id, error_type=type(exc).__name__)
         raise HTTPException(
             502,
             "ONVIF command failed; verify camera support, permissions and ONVIF port",
-        )
+        ) from None
     finally:
         ptz_lock.release()
     return {"ok": True}

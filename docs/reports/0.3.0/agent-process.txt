@@ -1,0 +1,16 @@
+Real standalone agent process (python -m agent 0.3.0) against an isolated loopback backend, 2026-10-04T12:12:45Z.
+Configuration: JSON, scheme http on loopback only, device_index 15 (absent), heartbeat 2 s.
+--check-config (Python 3.13.14): Configuration and token format valid. No webcam or network was opened.
+exit 0
+--check-config (Python 3.11.17): Configuration and token format valid. No webcam or network was opened.
+exit 0
+Run for ~7 s, then SIGTERM:
+  2026-10-04 12:12:45,865 WARNING Webcam capture is ENABLED. This process sends the first available configured webcam to the authorized Sentinel backend. Stop the process/task/service or set enabled=false to disable capture.
+  2026-10-04 12:12:45,885 INFO Capture status: searching; selected index: 15
+  2026-10-04 12:12:46,096 INFO Capture status: no_camera; selected index: None
+  2026-10-04 12:12:52,672 INFO Agent stopped; webcam released
+Process exited after SIGTERM: yes
+Orphan agent/capture processes afterwards: 0
+Backend device status after stop: "stopping"; camera_id: none; cameras enrolled: 0 (no tile without video).
+Occurrences of the device token in stdout + log: 0
+No physical webcam was used.

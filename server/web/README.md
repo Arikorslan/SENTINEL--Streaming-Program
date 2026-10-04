@@ -1,14 +1,45 @@
 # Browser dashboard
 
-- `index.html`: semantic shell, forms/dialogs and tab panels. No secrets are embedded at build time.
-- `app.css`: bundled theme/layout; no CDN/font dependency.
-- `app.js`: session lifecycle, existing camera/media/settings/maintenance actions.
-- `agents.js`: Devices administration and one-time credential dialog/download.
+Plain HTML, CSS and JavaScript with no build step, bundler or CDN. Everything is served by `api/web.py`, which:
 
-The files are served by `api/web.py` using an explicit filename allowlist. They were formerly embedded as comment-delimited sections in `server/index.html`; that obsolete file is removed. Do not restore/edit a second copy.
+- Serves `index.html` and fills in the version from `server/__init__.py`.
+- Serves `app.css`.
+- Serves the files in `js/`. The allowlist is built at import time; request paths are never joined onto the filesystem.
 
-Scripts load in order with `defer`: app.js exposes existing helper functions; agents.js supplies device actions. Keep fetched/device names in `textContent`, not HTML interpolation. Credential text is cleared on dialog close and logout; do not persist tokens in localStorage, analytics, logs or a URL. User sessions use the backend's protected cookie; when cookies are blocked, the existing client keeps a bearer fallback in tab-scoped sessionStorage and clears it on sign-out. This is distinct from one-time device tokens, which must never be stored there. Device-response guards use a separate session generation, not the camera-render counter.
+## Modules (`js/`, loaded in this order with `defer`)
 
-The security policy allows only same-origin scripts/styles, authenticated blob images/media and no framing. Do not add inline script handlers or external assets without a deliberate policy review.
+| File          | Owns                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `core.js`     | Shared state, authenticated `api()`/`postJson()`, session token fallback, DOM helpers (`$`, `element`, `notice`, `renderList`) |
+| `session.js`  | Sign-in, sign-out and resetting every view when a session ends                                                                 |
+| `live.js`     | Live video: up to 4 MJPEG streams per tab via `fetch`, snapshot fallback for the rest, stale-frame detection and retry         |
+| `cameras.js`  | Incremental live grid (cards are reused, never rebuilt), camera controls and the add-camera form (with destination approval)   |
+| `library.js`  | Recordings and playback, activity/audit lists, recording diagnostics, self-test and "Finish segment now"                       |
+| `admin.js`    | Sessions, application logs, approved hosts, typed-confirmation data clearing                                                   |
+| `settings.js` | Schema-driven Settings form, save/reload, deployment summary, Performance / GPU status                                         |
+| `devices.js`  | Webcam-agent devices: register, rotate, revoke, remove, and the one-time token dialog                                          |
+| `main.js`     | Tab navigation, periodic refresh, start-up (must stay last)                                                                    |
 
-Validate with `node --check server/web/app.js`, `node --check server/web/agents.js`, `node tests/web_approval_check.cjs`, API asset tests and real-browser smoke tests. Check admin/viewer tab permissions, logout while requests are in flight, mobile layout, and one-time token clearing.
+Each file starts with a one-line purpose comment, followed by a `/* global ... */` list of the functions it uses from earlier files. eslint (`no-undef`) fails if that list is incomplete.
+
+## Rules
+
+- Put fetched or user-supplied text in `textContent` (use `element()`), never in HTML strings.
+- Every async reply checks the generation counter it started with: `sessionGeneration` for session/device replies, `generation` for camera cards. Late replies after sign-out are dropped.
+- One-time device tokens are cleared as soon as the dialog closes and on sign-out. Never store them, log them or put them in a URL.
+- The user session uses the HttpOnly cookie. Only when cookies are blocked does `core.js` keep a bearer token in tab-scoped `sessionStorage` (`sentinel.tab-session`); it is cleared on sign-out.
+- CSP: same-origin scripts and styles, `blob:` media/images, no framing. Do not add inline handlers, inline scripts or external assets without a security review.
+
+## Checks
+
+```bash
+npm ci && npm run lint && npm test        # eslint + prettier, then tests/web_ui_check.cjs (VM tests)
+python -m pytest -q tests/server/test_browser_encoding.py
+```
+
+Before a release, also run the real-browser scripts in `scripts/qa/` (see `scripts/README.md`). Check:
+
+- Admin/viewer tab permissions.
+- Sign-out while requests are in flight.
+- The mobile layout (390 px wide).
+- That one-time tokens are cleared.
